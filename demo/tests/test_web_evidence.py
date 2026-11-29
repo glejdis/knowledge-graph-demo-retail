@@ -5,7 +5,14 @@ from __future__ import annotations
 import json
 from types import SimpleNamespace
 
-from app.evidence import extract_answer, extract_evidence, extract_tool_calls, file_name, parse_grounding
+from app.evidence import (
+    extract_answer,
+    extract_evidence,
+    extract_graph_values,
+    extract_tool_calls,
+    file_name,
+    parse_grounding,
+)
 
 LOGGER_URL = "https://stdemo.blob.core.windows.net/knowledge/cold-chain/logger-report-RF22-2026-11-17.md"
 TOUR_URL = "https://stdemo.blob.core.windows.net/knowledge/logistics/tour-sheet-T-1117-03.md"
@@ -128,6 +135,32 @@ def test_graph_results_are_listed_before_documents() -> None:
     ]
 
 
+def test_the_cells_of_graph_queries_are_collected_for_the_graph_tab() -> None:
+    second = graph_document()
+    second["content"] = json.dumps({"columns": ["a"], "rows": [{"a": "DL-26-11-4413"}, {"a": None}, {"a": "  "}]})
+    output = [mcp_call(grounding(blob_document(), graph_document())), mcp_call(grounding(second))]
+
+    assert extract_graph_values(output) == [
+        "DL-26-11-4413",
+        "ST-LU-007",
+        "exposed",
+        "DL-26-11-4412",
+        "ST-HH-014",
+        "not exposed",
+    ]
+
+
+def test_documents_and_failed_calls_contribute_no_graph_values() -> None:
+    output = [
+        mcp_call(grounding(blob_document())),
+        mcp_call(None),
+        mcp_call("not json"),
+        SimpleNamespace(type="message"),
+    ]
+
+    assert extract_graph_values(output) == []
+
+
 def test_plain_dict_items_are_supported() -> None:
     output = [
         {"type": "mcp_call", "name": "knowledge_base_retrieve", "arguments": None, "output": grounding(blob_document())}
@@ -182,6 +215,36 @@ def test_markers_for_graph_queries_and_unexplained_markers_are_removed() -> None
     assert extract_answer([message(text, cite(text, "【5:2†source】", GRAPH_URL))]) == (
         "Three deliveries were on the tour."
     )
+
+
+def test_a_marker_that_the_model_wrote_with_ascii_brackets_is_resolved_or_removed() -> None:
+    text = "Peak -5.8 °C【5:0†source】 for 4 h 48 min [5:0†source] and no more [9:9†source]."
+
+    answer = extract_answer([message(text, cite(text, "【5:0†source】", LOGGER_URL))])
+
+    assert answer == (
+        "Peak -5.8 °C[logger-report-RF22-2026-11-17.md] for 4 h 48 min [logger-report-RF22-2026-11-17.md] and no more."
+    )
+    assert "†" not in answer
+
+
+def test_ascii_markers_without_any_annotation_are_removed_with_the_space_before_them() -> None:
+    assert extract_answer([message("A fact [5:17†source] and another [5:19†source].")]) == "A fact and another."
+
+
+def test_markers_that_the_model_put_in_square_brackets_do_not_leave_nested_brackets() -> None:
+    text = "Peak -5.8 °C [【5:0†source】【5:13†source】] and nothing else [【9:9†source】]."
+    output = [message(text, cite(text, "【5:0†source】", LOGGER_URL), cite(text, "【5:13†source】", TOUR_URL))]
+
+    assert extract_answer(output) == (
+        "Peak -5.8 °C [logger-report-RF22-2026-11-17.md][tour-sheet-T-1117-03.md] and nothing else."
+    )
+
+
+def test_a_citation_that_is_already_in_plain_brackets_is_left_alone() -> None:
+    text = "Alarm A-17 [logger-report-RF22-2026-11-17.md] and a note [see above]."
+
+    assert extract_answer([message(text)]) == text
 
 
 def test_all_text_parts_of_all_messages_are_joined() -> None:

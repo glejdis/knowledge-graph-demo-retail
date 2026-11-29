@@ -10,7 +10,7 @@ from azure.ai.projects import AIProjectClient
 from azure.core.credentials import TokenCredential
 from azure.identity import DefaultAzureCredential, ManagedIdentityCredential
 
-from .evidence import extract_answer, extract_evidence, extract_tool_calls
+from .evidence import extract_answer, extract_evidence, extract_graph_values, extract_tool_calls
 from .schemas import EvidenceItem, ToolCall
 from .settings import AppSettings
 
@@ -21,6 +21,7 @@ class AgentReply:
     answer: str
     evidence: list[EvidenceItem] = field(default_factory=list)
     tool_calls: list[ToolCall] = field(default_factory=list)
+    graph_values: list[str] = field(default_factory=list)  # cells of the entity-graph query results
 
 
 class AgentClient(Protocol):
@@ -51,4 +52,5 @@ class FoundryAgentClient:
             answer=extract_answer(response.output),
             evidence=extract_evidence(response.output),
             tool_calls=extract_tool_calls(response.output),
+            graph_values=extract_graph_values(response.output),
         )

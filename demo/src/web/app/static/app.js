@@ -1,5 +1,7 @@
 // Chat UI. No framework and no build step; every piece of text is inserted with textContent (never innerHTML).
 
+import { createGraphView } from "./graph.js";
+
 const messagesEl = document.getElementById("messages");
 const samplesEl = document.getElementById("samples");
 const composerEl = document.getElementById("composer");
@@ -9,9 +11,41 @@ const statusEl = document.getElementById("status");
 const activityEl = document.getElementById("activity");
 const evidenceListEl = document.getElementById("evidence-list");
 const evidenceHintEl = document.getElementById("evidence-hint");
+const layoutEl = document.getElementById("layout");
+const tabEvidenceEl = document.getElementById("tab-evidence");
+const tabGraphEl = document.getElementById("tab-graph");
+const graphBadgeEl = document.getElementById("graph-badge");
+const evidenceViewEl = document.getElementById("evidence-view");
+const graphViewEl = document.getElementById("graph-view");
 
+const graphView = createGraphView();
 let conversationId = null;
 let busy = false;
+let graphOpen = false;
+
+// --- Tabs --------------------------------------------------------------------------------------------------
+
+function selectTab(name) {
+  graphOpen = name === "graph";
+  tabEvidenceEl.setAttribute("aria-selected", String(!graphOpen));
+  tabGraphEl.setAttribute("aria-selected", String(graphOpen));
+  evidenceViewEl.hidden = graphOpen;
+  graphViewEl.hidden = !graphOpen;
+  layoutEl.classList.toggle("graph-open", graphOpen); // the graph gets the wider column
+  if (graphOpen) {
+    graphBadgeEl.hidden = true;
+    graphView.show();
+  } else {
+    graphView.hide();
+  }
+}
+
+// Tell the Graph tab which entities the latest answer is built on; the tab shows how many while it is closed.
+function markGraphEntities(names) {
+  const count = graphView.highlight(names);
+  graphBadgeEl.textContent = String(count);
+  graphBadgeEl.hidden = graphOpen || count === 0;
+}
 
 // --- Rendering ---------------------------------------------------------------------------------------------
 
@@ -114,6 +148,7 @@ function renderEvidence(evidence, toolCalls) {
 }
 
 function highlightEvidence(name) {
+  selectTab("evidence"); // a citation points at the evidence, wherever the user is looking
   let found = null;
   for (const li of evidenceListEl.children) {
     const match = li.dataset.title === name;
@@ -146,6 +181,7 @@ async function send(message) {
     pending.remove();
     addMessage("assistant", renderAnswer(body.answer));
     renderEvidence(body.evidence, body.tool_calls);
+    markGraphEntities(body.graph_entities || []);
   } catch (error) {
     pending.remove();
     addMessage("error", error.message);
@@ -172,6 +208,7 @@ function showStatus(config) {
 async function init() {
   const config = await fetch("/api/config").then((r) => r.json());
   showStatus(config);
+  tabGraphEl.hidden = !config.graph;
   for (const question of config.samples) {
     const button = document.createElement("button");
     button.type = "button";
@@ -184,6 +221,9 @@ async function init() {
     addMessage("error", "The app is not configured. Set FOUNDRY_PROJECT_ENDPOINT and AGENT_NAME, or start it with APP_MODE=offline.");
   }
 }
+
+tabEvidenceEl.addEventListener("click", () => selectTab("evidence"));
+tabGraphEl.addEventListener("click", () => selectTab("graph"));
 
 composerEl.addEventListener("submit", (event) => {
   event.preventDefault();

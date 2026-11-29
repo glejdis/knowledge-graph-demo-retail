@@ -32,6 +32,9 @@ class ChatResponse(BaseModel):
     answer: str
     evidence: list[EvidenceItem]
     tool_calls: list[ToolCall]
+    # Names of the graph entities that the answer is built on: the ones the graph query returned, and the ones the
+    # answer mentions. The Graph tab lights them up.
+    graph_entities: list[str] = []
     offline: bool = False
 
 
@@ -40,3 +43,33 @@ class AppConfig(BaseModel):
     offline: bool
     agent_name: str
     samples: list[str]
+    graph: bool = False
+
+
+class GraphNode(BaseModel):
+    id: str
+    name: str
+    type: str
+
+
+class GraphEdge(BaseModel):
+    id: str
+    source: str
+    target: str
+    predicate: str
+    passages: list[str]
+
+
+class GraphPassage(BaseModel):
+    file: str
+    text: str
+
+
+class GraphResponse(BaseModel):
+    """The entity graph that the Graph tab draws, read from the search service."""
+
+    nodes: list[GraphNode]
+    edges: list[GraphEdge]
+    passages: dict[str, GraphPassage]
+    index: str  # name of the graph index the data came from
+    loaded_at: str  # ISO 8601 time of the read

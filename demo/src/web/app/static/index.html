@@ -21,7 +21,7 @@
     <span id="status" class="status" hidden></span>
   </header>
 
-  <main class="layout">
+  <main id="layout" class="layout">
     <section class="chat" aria-label="Conversation">
       <div id="messages" class="messages" role="log" aria-live="polite"></div>
       <div id="samples" class="samples" aria-label="Example questions"></div>
@@ -31,11 +31,30 @@
       </form>
     </section>
 
-    <aside class="evidence" aria-label="Evidence">
-      <h2>Evidence</h2>
-      <p id="evidence-hint" class="hint">The sources retrieved for the latest answer appear here. Select a citation in an answer to jump to its source.</p>
-      <div id="activity" class="activity"></div>
-      <ol id="evidence-list" class="evidence-list"></ol>
+    <aside class="side" aria-label="Evidence and graph">
+      <div class="tabs" role="tablist">
+        <button type="button" role="tab" id="tab-evidence" class="tab" aria-selected="true" aria-controls="evidence-view">Evidence</button>
+        <button type="button" role="tab" id="tab-graph" class="tab" aria-selected="false" aria-controls="graph-view" hidden>
+          Graph <span id="graph-badge" class="tab-badge" hidden></span>
+        </button>
+      </div>
+
+      <section id="evidence-view" class="panel" role="tabpanel" aria-labelledby="tab-evidence">
+        <p id="evidence-hint" class="hint">The sources retrieved for the latest answer appear here. Select a citation in an answer to jump to its source.</p>
+        <div id="activity" class="activity"></div>
+        <ol id="evidence-list" class="evidence-list"></ol>
+      </section>
+
+      <section id="graph-view" class="panel graph" role="tabpanel" aria-labelledby="tab-graph" hidden>
+        <div class="graph-bar">
+          <span id="graph-status" class="graph-status">Loading the graph…</span>
+          <button type="button" id="graph-clear" class="link-button" hidden>Show all</button>
+          <button type="button" id="graph-refresh" class="link-button">Refresh</button>
+        </div>
+        <div id="graph-legend" class="graph-legend"></div>
+        <div id="graph-canvas" class="graph-canvas"></div>
+        <div id="graph-detail" class="graph-detail"></div>
+      </section>
     </aside>
   </main>
 
@@ -43,6 +62,6 @@
     AI-generated from synthetic records. The assistant drafts and recommends; release, destruction and recall decisions stay with Quality Management.
   </footer>
 
-  <script src="/app.js" defer></script>
+  <script type="module" src="/app.js"></script>
 </body>
 </html>

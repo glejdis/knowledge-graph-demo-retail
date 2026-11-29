@@ -1,0 +1,460 @@
+{
+ "nodes": [
+  {
+   "id": "n1",
+   "name": "LOT-26-0929-A",
+   "type": "Batch"
+  },
+  {
+   "id": "n2",
+   "name": "LOT-26-1103-B",
+   "type": "Batch"
+  },
+  {
+   "id": "n3",
+   "name": "CMP-26-0481",
+   "type": "Complaint"
+  },
+  {
+   "id": "n4",
+   "name": "CMP-26-0486",
+   "type": "Complaint"
+  },
+  {
+   "id": "n5",
+   "name": "DL-26-11-4412",
+   "type": "Delivery"
+  },
+  {
+   "id": "n6",
+   "name": "DL-26-11-4413",
+   "type": "Delivery"
+  },
+  {
+   "id": "n7",
+   "name": "DL-26-11-4414",
+   "type": "Delivery"
+  },
+  {
+   "id": "n8",
+   "name": "DL-26-11-4420",
+   "type": "Delivery"
+  },
+  {
+   "id": "n9",
+   "name": "DL-26-11-4421",
+   "type": "Delivery"
+  },
+  {
+   "id": "n10",
+   "name": "ART-100245",
+   "type": "Product"
+  },
+  {
+   "id": "n11",
+   "name": "ST-HB-005",
+   "type": "Store"
+  },
+  {
+   "id": "n12",
+   "name": "ST-HB-009",
+   "type": "Store"
+  },
+  {
+   "id": "n13",
+   "name": "ST-HH-014",
+   "type": "Store"
+  },
+  {
+   "id": "n14",
+   "name": "ST-KI-003",
+   "type": "Store"
+  },
+  {
+   "id": "n15",
+   "name": "ST-LU-007",
+   "type": "Store"
+  },
+  {
+   "id": "n16",
+   "name": "INC-26-1117-RF22",
+   "type": "TemperatureEvent"
+  },
+  {
+   "id": "n17",
+   "name": "T-1117-03",
+   "type": "Tour"
+  },
+  {
+   "id": "n18",
+   "name": "T-1117-05",
+   "type": "Tour"
+  }
+ ],
+ "edges": [
+  {
+   "id": "e1",
+   "source": "n3",
+   "target": "n6",
+   "predicate": "aboutDelivery",
+   "passages": [
+    "p1"
+   ]
+  },
+  {
+   "id": "e2",
+   "source": "n3",
+   "target": "n2",
+   "predicate": "concernsBatch",
+   "passages": [
+    "p1"
+   ]
+  },
+  {
+   "id": "e3",
+   "source": "n3",
+   "target": "n15",
+   "predicate": "reportedAtStore",
+   "passages": [
+    "p1"
+   ]
+  },
+  {
+   "id": "e4",
+   "source": "n4",
+   "target": "n7",
+   "predicate": "aboutDelivery",
+   "passages": [
+    "p2"
+   ]
+  },
+  {
+   "id": "e5",
+   "source": "n4",
+   "target": "n2",
+   "predicate": "concernsBatch",
+   "passages": [
+    "p2"
+   ]
+  },
+  {
+   "id": "e6",
+   "source": "n4",
+   "target": "n14",
+   "predicate": "reportedAtStore",
+   "passages": [
+    "p2"
+   ]
+  },
+  {
+   "id": "e7",
+   "source": "n5",
+   "target": "n1",
+   "predicate": "containsBatch",
+   "passages": [
+    "p13",
+    "p12",
+    "p3",
+    "p6"
+   ]
+  },
+  {
+   "id": "e8",
+   "source": "n5",
+   "target": "n13",
+   "predicate": "deliveredTo",
+   "passages": [
+    "p13",
+    "p10",
+    "p12",
+    "p6"
+   ]
+  },
+  {
+   "id": "e9",
+   "source": "n5",
+   "target": "n17",
+   "predicate": "partOfTour",
+   "passages": [
+    "p10",
+    "p9",
+    "p12",
+    "p13",
+    "p6"
+   ]
+  },
+  {
+   "id": "e10",
+   "source": "n6",
+   "target": "n2",
+   "predicate": "containsBatch",
+   "passages": [
+    "p13",
+    "p1",
+    "p12",
+    "p3",
+    "p8"
+   ]
+  },
+  {
+   "id": "e11",
+   "source": "n6",
+   "target": "n15",
+   "predicate": "deliveredTo",
+   "passages": [
+    "p13",
+    "p10",
+    "p12",
+    "p1",
+    "p3",
+    "p8"
+   ]
+  },
+  {
+   "id": "e12",
+   "source": "n6",
+   "target": "n16",
+   "predicate": "exposedTo",
+   "passages": [
+    "p10",
+    "p4",
+    "p3"
+   ]
+  },
+  {
+   "id": "e13",
+   "source": "n6",
+   "target": "n17",
+   "predicate": "partOfTour",
+   "passages": [
+    "p10",
+    "p4",
+    "p9",
+    "p1",
+    "p12",
+    "p13",
+    "p3",
+    "p8"
+   ]
+  },
+  {
+   "id": "e14",
+   "source": "n7",
+   "target": "n2",
+   "predicate": "containsBatch",
+   "passages": [
+    "p13",
+    "p2",
+    "p12",
+    "p3",
+    "p7"
+   ]
+  },
+  {
+   "id": "e15",
+   "source": "n7",
+   "target": "n14",
+   "predicate": "deliveredTo",
+   "passages": [
+    "p13",
+    "p10",
+    "p2",
+    "p12",
+    "p3",
+    "p7"
+   ]
+  },
+  {
+   "id": "e16",
+   "source": "n7",
+   "target": "n16",
+   "predicate": "exposedTo",
+   "passages": [
+    "p10",
+    "p4",
+    "p3"
+   ]
+  },
+  {
+   "id": "e17",
+   "source": "n7",
+   "target": "n17",
+   "predicate": "partOfTour",
+   "passages": [
+    "p10",
+    "p4",
+    "p9",
+    "p2",
+    "p12",
+    "p13",
+    "p3",
+    "p7"
+   ]
+  },
+  {
+   "id": "e18",
+   "source": "n8",
+   "target": "n2",
+   "predicate": "containsBatch",
+   "passages": [
+    "p14",
+    "p3",
+    "p5"
+   ]
+  },
+  {
+   "id": "e19",
+   "source": "n8",
+   "target": "n11",
+   "predicate": "deliveredTo",
+   "passages": [
+    "p14",
+    "p11",
+    "p3",
+    "p5"
+   ]
+  },
+  {
+   "id": "e20",
+   "source": "n8",
+   "target": "n18",
+   "predicate": "partOfTour",
+   "passages": [
+    "p14",
+    "p11",
+    "p3",
+    "p5"
+   ]
+  },
+  {
+   "id": "e21",
+   "source": "n9",
+   "target": "n2",
+   "predicate": "containsBatch",
+   "passages": [
+    "p14",
+    "p3",
+    "p5"
+   ]
+  },
+  {
+   "id": "e22",
+   "source": "n9",
+   "target": "n12",
+   "predicate": "deliveredTo",
+   "passages": [
+    "p14",
+    "p11",
+    "p3",
+    "p5"
+   ]
+  },
+  {
+   "id": "e23",
+   "source": "n9",
+   "target": "n18",
+   "predicate": "partOfTour",
+   "passages": [
+    "p14",
+    "p11",
+    "p3",
+    "p5"
+   ]
+  },
+  {
+   "id": "e24",
+   "source": "n16",
+   "target": "n17",
+   "predicate": "occurredOnTour",
+   "passages": [
+    "p4",
+    "p9",
+    "p10"
+   ]
+  },
+  {
+   "id": "e25",
+   "source": "n1",
+   "target": "n10",
+   "predicate": "batchOfProduct",
+   "passages": [
+    "p12",
+    "p6"
+   ]
+  },
+  {
+   "id": "e26",
+   "source": "n2",
+   "target": "n10",
+   "predicate": "batchOfProduct",
+   "passages": [
+    "p14",
+    "p2",
+    "p1",
+    "p12",
+    "p3",
+    "p8",
+    "p5",
+    "p7"
+   ]
+  }
+ ],
+ "passages": {
+  "p1": {
+   "file": "CMP-26-0481-luebeck-altstadt.md",
+   "text": "# Customer complaint CMP-26-0481\r\n\r\n*Synthetic demo document. Contoso, Fabrikam and Adatum are fictional companies; all people, IDs and figures are invented.*\r\n\r\n| Field | Value |\r\n| --- | --- |\r\n| Complaint number | CMP-26-0481 |\r\n| Received | 2026-11-18 16:20 |\r\n| Store | Contoso Fresh Market Lübeck-Altstadt (ST-LU-007) |\r\n| Recorded by | Tobias Nowak, store manager |\r\n| Product | Adatum Bourbon Vanilla Ice Cream 500 ml (ART-100245) |\r\n| Lot code on tub | LOT-26-1103-B |\r\n| Traced to delivery | DL-26-11-4413 (received 2026-11-17) |\r\n| Customers | 2 |\r\n\r\n## What the customers reported\r\n\r\nTwo customers returned tubs of Adatum Bourbon Vanilla Ice Cream 500 ml that they bought on 2026-11-18 between 11:30 and 12:15.\r\n\r\n- Customer 1: \"The ice cream is sandy and full of ice crystals. It tastes watery.\"\r\n- Customer 2: \"The surface has sunk in and there is a gap under the lid. The texture is hard and icy.\"\r\n\r\nBoth tubs show lot code LOT-26-1103-B on the lid. The store manager checked two more tubs from freezer FZ-2 and found the same grainy texture.\r\n\r\n## Store assessment\r\n\r\nThe store manager treated the case as an isolated incident, refunded both customers and forwarded the record to customer care. The remaining stock of lot LOT-26-1103-B from delivery DL-26-11-4413 stayed on sale. The Regional QM team was not contacted.\r\n\r\n## Product and delivery trace\r\n\r\nComplaint CMP-26-0481 was reported at store ST-LU-007. It concerns lot LOT-26-1103-B of article ART-100245, delivered to ST-LU-007 on delivery DL-26-11-4413 (tour T-1117-03)."
+  },
+  "p2": {
+   "file": "CMP-26-0486-kiel-holtenau.md",
+   "text": "# Customer complaint CMP-26-0486\r\n\r\n*Synthetic demo document. Contoso, Fabrikam and Adatum are fictional companies; all people, IDs and figures are invented.*\r\n\r\n| Field | Value |\r\n| --- | --- |\r\n| Complaint number | CMP-26-0486 |\r\n| Received | 2026-11-19 09:05 |\r\n| Store | Contoso Fresh Market Kiel-Holtenau (ST-KI-003) |\r\n| Recorded by | Mareike Sommer, store manager |\r\n| Product | Adatum Bourbon Vanilla Ice Cream 500 ml (ART-100245) |\r\n| Lot code on tub | LOT-26-1103-B |\r\n| Traced to delivery | DL-26-11-4414 (received 2026-11-17) |\r\n| Customers | 1 loyalty-card customer, plus the store manager's own check |\r\n\r\n## What was reported\r\n\r\nA loyalty-card customer returned a tub bought on 2026-11-18 and described the ice cream as \"grainy, with big ice crystals, and the shape has collapsed\". The customer sent two photos (attached to the case file) that show a sunken surface and frost on the inside of the lid.\r\n\r\n## Store manager's check\r\n\r\nThe store manager opened three more tubs from freezer FZ-1 at 09:20. All three were grainy with visible ice crystals, and one had a wet, sticky bottom layer. She removed the remaining 120 tubs of lot LOT-26-1103-B from the sales freezer at 09:30 as a precaution. At 09:40 she called the Regional QM hotline and followed up with an e-mail to qm-north@contoso-fresh.example.\r\n\r\n## Product and delivery trace\r\n\r\nComplaint CMP-26-0486 was reported at store ST-KI-003. It concerns lot LOT-26-1103-B of article ART-100245, delivered to ST-KI-003 on delivery DL-26-11-4414 (tour T-1117-03). The store has seen no complaints about other frozen products."
+  },
+  "p3": {
+   "file": "batch-record-LOT-26-1103-B.md",
+   "text": "# Batch record: lot LOT-26-1103-B\r\n\r\n*Synthetic demo document. Contoso, Fabrikam and Adatum are fictional companies; all people, IDs and figures are invented.*\r\n\r\nLot LOT-26-1103-B is a lot of Adatum Bourbon Vanilla Ice Cream 500 ml (article ART-100245), produced by Adatum Frozen Foods GmbH in Bremerhaven.\r\n\r\n## Production and release\r\n\r\n| Field | Value |\r\n| --- | --- |\r\n| Production date | 2026-11-03, line 2 |\r\n| Quantity | 4,800 tubs (200 cartons of 24) |\r\n| Best before | 2028-05-03 |\r\n| Freezing tunnel | Core temperature at tunnel exit -23.4 °C, within specification |\r\n| Overrun | 98 % (specification 95-105 %) |\r\n| Microbiology | Total plate count and Enterobacteriaceae within limits (report MB-26-1104) |\r\n| QA release | 2026-11-05, certificate QA-26-1105-02 |\r\n| Delivered to Contoso RDC Hamburg-Harburg | 2026-11-10, core temperature on arrival -18.9 °C |\r\n\r\n## Distribution on 2026-11-17\r\n\r\n| Delivery | Store | Cartons | Tour | Exposed to a temperature event |\r\n| --- | --- | --- | --- | --- |\r\n| DL-26-11-4413 | ST-LU-007 Lübeck-Altstadt | 12 | T-1117-03 | yes, INC-26-1117-RF22 |\r\n| DL-26-11-4414 | ST-KI-003 Kiel-Holtenau | 8 | T-1117-03 | yes, INC-26-1117-RF22 |\r\n| DL-26-11-4420 | ST-HB-005 Bremen-Schwachhausen | 12 | T-1117-05 | no |\r\n| DL-26-11-4421 | ST-HB-009 Bremerhaven-Lehe | 6 | T-1117-05 | no |\r\n\r\nLot LOT-26-1103-B was also delivered to other stores on other days. Delivery DL-26-11-4412 contained a different lot, LOT-26-0929-A.\r\n\r\n## Retained sample check, 2026-11-20\r\n\r\nContoso QM took retained samples of lot LOT-26-1103-B from the RDC freezer (08:30) and from the freezer of store ST-HB-005 Bremen-Schwachhausen (09:15).\r\n\r\n- Core temperature of the samples: -18.6 °C (RDC) and -18.4 °C (Bremen-Schwachhausen).\r\n- Sensory check by three QM staff: smooth texture, no ice crystals, no collapsed surface.\r\n- No complaints have been received for deliveries DL-26-11-4420 and DL-26-11-4421."
+  },
+  "p4": {
+   "file": "carrier-incident-report-INC-26-1117-RF22.md",
+   "text": "# Carrier incident report INC-26-1117-RF22\r\n\r\n*Synthetic demo document. Contoso, Fabrikam and Adatum are fictional companies; all people, IDs and figures are invented.*\r\n\r\n| Field | Value |\r\n| --- | --- |\r\n| Report | INC-26-1117-RF22, issued 2026-11-18 by Fabrikam Logistics, fleet quality |\r\n| Vehicle | HH-FL 4821, refrigeration unit RF-22 |\r\n| Tour | T-1117-03 for Contoso Fresh Markets, 2026-11-17 |\r\n| Related logger | LOG-RF22-1117 |\r\n\r\n## Timeline (2026-11-17)\r\n\r\n| Time | Event |\r\n| --- | --- |\r\n| 06:40 | Last delivery before the failure: DL-26-11-4412 at Hamburg-Eppendorf, unloaded normally |\r\n| 07:05 | Alarm A-17 on unit RF-22: compressor high-pressure cut-out, cooling stopped |\r\n| 07:12 | Driver FL-1182 notices the in-cab alert |\r\n| 07:15 | Driver stops at a rest area and tries to reset the unit without success |\r\n| 07:55 | Driver phones Fabrikam dispatch |\r\n| 08:10 | Dispatch decides to continue the tour and to send a roadside technician |\r\n| 08:35 | Technician arrives, finds the cause but has no spare part on the van |\r\n| 10:05 | Vehicle arrives at Lübeck-Altstadt (delivery DL-26-11-4413) |\r\n| 10:25 | Technician replaces the high-pressure switch while the trailer is parked in Lübeck-Altstadt |\r\n| 10:40 | Unit RF-22 restarted |\r\n| 11:40 | Vehicle arrives at Kiel-Holtenau (delivery DL-26-11-4414) |\r\n| 12:55 | Fabrikam informs Contoso RDC dispatch about the failure |\r\n\r\n## Root cause\r\n\r\nThe high-pressure cut-out switch of the compressor failed. The preventive maintenance of unit RF-22 was 14 days overdue.\r\n\r\n## Actions\r\n\r\n- Unit RF-22 was taken out of service for a full inspection until 2026-11-24.\r\n- Fabrikam will review its maintenance planning and add an alarm escalation: dispatch must inform the customer within 30 minutes of a refrigeration alarm.\r\n\r\n## Assessment of the load\r\n\r\nDeliveries DL-26-11-4413 and DL-26-11-4414 were on board during the temperature excursion. The load was not inspected by Fabrikam."
+  },
+  "p5": {
+   "file": "goods-receipt-bremen-stores-2026-11-17.md",
+   "text": "# Goods receipt records: Bremen stores, 2026-11-17\r\n\r\n*Synthetic demo document. Contoso, Fabrikam and Adatum are fictional companies; all people, IDs and figures are invented.*\r\n\r\nForms GR-F-02, completed under work instruction WI-LOG-007 (receiving frozen goods). Both deliveries arrived on tour T-1117-05 and contain lot LOT-26-1103-B of Adatum Bourbon Vanilla Ice Cream 500 ml (ART-100245).\r\n\r\n## Contoso Fresh Market Bremen-Schwachhausen (ST-HB-005), delivery DL-26-11-4420\r\n\r\n| Field | Value |\r\n| --- | --- |\r\n| Arrival at ramp | 07:20 (delivery window 07:00-08:00) |\r\n| Cartons | 12 |\r\n| Receiving clerk | GR-HB-04 |\r\n| Probe | PRB-HB-05, calibrated 2026-10-02 |\r\n| Trailer air temperature at the door | -18.6 °C |\r\n| Core temperatures (top, middle, bottom) | -18.3 °C, -18.2 °C, -18.4 °C |\r\n\r\nResult: accepted and stored in freezer FZ-1 at 07:45. No deviation.\r\n\r\n## Contoso Fresh Market Bremerhaven-Lehe (ST-HB-009), delivery DL-26-11-4421\r\n\r\n| Field | Value |\r\n| --- | --- |\r\n| Arrival at ramp | 08:35 (delivery window 08:30-09:30) |\r\n| Cartons | 6 |\r\n| Receiving clerk | GR-HB-11 |\r\n| Probe | PRB-HB-09, calibrated 2026-10-02 |\r\n| Trailer air temperature at the door | -18.2 °C |\r\n| Core temperatures (top, middle, bottom) | -18.0 °C, -18.1 °C, -17.9 °C |\r\n\r\nResult: accepted and stored in freezer FZ-1 at 09:00. No deviation."
+  },
+  "p6": {
+   "file": "goods-receipt-hamburg-eppendorf-2026-11-17.md",
+   "text": "# Goods receipt record: Hamburg-Eppendorf, 2026-11-17\r\n\r\n*Synthetic demo document. Contoso, Fabrikam and Adatum are fictional companies; all people, IDs and figures are invented.*\r\n\r\nForm GR-F-02, completed under work instruction WI-LOG-007 (receiving frozen goods).\r\n\r\n| Field | Value |\r\n| --- | --- |\r\n| Store | Contoso Fresh Market Hamburg-Eppendorf (ST-HH-014) |\r\n| Delivery | DL-26-11-4412 on tour T-1117-03 |\r\n| Product and lot | Adatum Bourbon Vanilla Ice Cream 500 ml (ART-100245), lot LOT-26-0929-A |\r\n| Cartons | 10 |\r\n| Arrival at ramp | 06:25 |\r\n| Receiving clerk | GR-HH-01 |\r\n| Probe | PRB-HH-02, calibrated 2026-09-12 |\r\n\r\n## Temperature checks\r\n\r\n| Measurement | Result |\r\n| --- | --- |\r\n| Trailer air temperature at the door | -18.4 °C |\r\n| Core temperature, top carton | -18.3 °C |\r\n| Core temperature, middle carton | -18.1 °C |\r\n| Core temperature, bottom carton | -18.0 °C |\r\n\r\nThreshold printed on the form: core temperature must be -15 °C or colder.\r\n\r\n## Result\r\n\r\nDelivery DL-26-11-4412 was accepted. The goods were stored in freezer FZ-1 at 06:50. No deviation was found, so the Regional QM team was not notified."
+  },
+  "p7": {
+   "file": "goods-receipt-kiel-holtenau-2026-11-17.md",
+   "text": "# Goods receipt record: Kiel-Holtenau, 2026-11-17\r\n\r\n*Synthetic demo document. Contoso, Fabrikam and Adatum are fictional companies; all people, IDs and figures are invented.*\r\n\r\nForm GR-F-02, completed under work instruction WI-LOG-007 (receiving frozen goods).\r\n\r\n| Field | Value |\r\n| --- | --- |\r\n| Store | Contoso Fresh Market Kiel-Holtenau (ST-KI-003) |\r\n| Delivery | DL-26-11-4414 on tour T-1117-03 |\r\n| Product and lot | Adatum Bourbon Vanilla Ice Cream 500 ml (ART-100245), lot LOT-26-1103-B |\r\n| Cartons | 8 |\r\n| Arrival at ramp | 11:40 (delivery window 09:30-10:30) |\r\n| Receiving clerk | GR-KI-02 |\r\n| Probe | PRB-KI-01, battery empty; the spare probe could not be found |\r\n\r\n## Temperature checks\r\n\r\n| Measurement | Result |\r\n| --- | --- |\r\n| Trailer air temperature at the door (trailer display) | -12.9 °C |\r\n| Core temperature | not measured, no working calibrated probe |\r\n| Surface temperature of a top carton | -11 °C, read with the clerk's own infrared thermometer (not calibrated) |\r\n\r\nThreshold printed on the form: core temperature must be -15 °C or colder.\r\n\r\n## Result recorded by the store\r\n\r\nDelivery DL-26-11-4414 was accepted with the note \"surface -11 °C, delivery very late\". The goods were stored in freezer FZ-1 at 12:10 and put on sale. The Regional QM team was not notified, and no deviation form QM-F-014 was created."
+  },
+  "p8": {
+   "file": "goods-receipt-luebeck-altstadt-2026-11-17.md",
+   "text": "# Goods receipt record: Lübeck-Altstadt, 2026-11-17\r\n\r\n*Synthetic demo document. Contoso, Fabrikam and Adatum are fictional companies; all people, IDs and figures are invented.*\r\n\r\nForm GR-F-02, completed under work instruction WI-LOG-007 (receiving frozen goods).\r\n\r\n| Field | Value |\r\n| --- | --- |\r\n| Store | Contoso Fresh Market Lübeck-Altstadt (ST-LU-007) |\r\n| Delivery | DL-26-11-4413 on tour T-1117-03 |\r\n| Product and lot | Adatum Bourbon Vanilla Ice Cream 500 ml (ART-100245), lot LOT-26-1103-B |\r\n| Cartons | 12 |\r\n| Arrival at ramp | 10:05 (delivery window 08:00-09:00) |\r\n| Receiving clerk | GR-LU-03 |\r\n| Probe | PRB-LU-01, calibrated 2026-08-20 |\r\n\r\n## Temperature checks\r\n\r\n| Measurement | Result |\r\n| --- | --- |\r\n| Trailer air temperature at the door (trailer display) | -6.1 °C |\r\n| Core temperature, top carton | -8.5 °C |\r\n| Core temperature, middle carton | -10.2 °C |\r\n| Core temperature, bottom carton | -11.0 °C |\r\n\r\nThreshold printed on the form: core temperature must be -15 °C or colder.\r\n\r\n## Driver statement\r\n\r\nThe driver told the receiving clerk that the refrigeration unit of the trailer had failed that morning and was repaired after unloading.\r\n\r\n## Result recorded by the store\r\n\r\nDelivery DL-26-11-4413 was accepted with the note \"unit fault reported by driver, customers waiting for stock\". The goods were stored in freezer FZ-2 at 10:40 and released to the sales floor at 11:30. The Regional QM team was not notified, and no deviation form QM-F-014 was created."
+  },
+  "p9": {
+   "file": "logger-report-RF22-2026-11-17.md",
+   "text": "# Temperature logger report LOG-RF22-1117\r\n\r\n*Synthetic demo document. Contoso, Fabrikam and Adatum are fictional companies; all people, IDs and figures are invented.*\r\n\r\n| Field | Value |\r\n| --- | --- |\r\n| Logger | LOG-RF22-1117, calibration certificate CAL-26-0731 (valid until 2027-07-31) |\r\n| Mounted on | Trailer of vehicle HH-FL 4821, refrigeration unit RF-22 |\r\n| Tour | T-1117-03 on Tuesday 2026-11-17 |\r\n| Set point | -20 °C |\r\n| Allowed range for frozen goods | -18 °C or colder (SOP-QM-014) |\r\n| Measuring point | Air temperature at the rear door |\r\n\r\n## Readings\r\n\r\n| Time | Air temperature | Event |\r\n| --- | --- | --- |\r\n| 04:00 | -19.6 °C | Logger started, trailer pre-cooled |\r\n| 04:30 | -19.2 °C | Departure from Contoso RDC Hamburg-Harburg |\r\n| 05:00 | -19.0 °C | |\r\n| 05:30 | -18.8 °C | |\r\n| 06:00 | -18.7 °C | |\r\n| 06:25 | -18.4 °C | Arrival at Hamburg-Eppendorf, doors open |\r\n| 06:40 | -16.9 °C | Unloading of DL-26-11-4412 finished, doors closed |\r\n| 07:00 | -18.1 °C | Temperature recovered |\r\n| 07:05 | -18.0 °C | Alarm A-17: compressor high-pressure cut-out, refrigeration unit stopped |\r\n| 07:30 | -16.2 °C | |\r\n| 08:00 | -13.6 °C | |\r\n| 08:30 | -11.3 °C | |\r\n| 09:00 | -9.1 °C | |\r\n| 09:30 | -7.4 °C | |\r\n| 10:00 | -6.3 °C | |\r\n| 10:05 | -6.1 °C | Arrival at Lübeck-Altstadt, doors open |\r\n| 10:18 | -5.8 °C | Highest reading of the day |\r\n| 10:25 | -6.0 °C | Unloading of DL-26-11-4413 finished, doors closed |\r\n| 10:40 | -6.2 °C | Unit RF-22 restarted after repair |\r\n| 11:00 | -9.0 °C | |\r\n| 11:30 | -12.0 °C | |\r\n| 11:40 | -12.9 °C | Arrival at Kiel-Holtenau, doors open |\r\n| 11:55 | -11.8 °C | Unloading of DL-26-11-4414 finished, doors closed |\r\n| 12:30 | -14.9 °C | |\r\n| 12:45 | -15.8 °C | |\r\n| 14:00 | -18.0 °C | |\r\n| 15:10 | -18.4 °C | Return to Contoso RDC Hamburg-Harburg |\r\n\r\n## Temperature event INC-26-1117-RF22\r\n\r\nThe excursion is registered as temperature event INC-26-1117-RF22 on tour T-1117-03.\r\n\r\n- Start: alarm A-17 at 07:05."
+  },
+  "p10": {
+   "file": "logger-report-RF22-2026-11-17.md",
+   "text": "to Contoso RDC Hamburg-Harburg |\r\n\r\n## Temperature event INC-26-1117-RF22\r\n\r\nThe excursion is registered as temperature event INC-26-1117-RF22 on tour T-1117-03.\r\n\r\n- Start: alarm A-17 at 07:05.\r\n- Time above -15 °C: 07:44 to 12:32, in total 4 h 48 min.\r\n- Time above -10 °C: 08:48 to 11:10, in total 2 h 22 min.\r\n- Peak: -5.8 °C at 10:18.\r\n- Unit RF-22 restarted at 10:40.\r\n\r\n## Deliveries on board during the excursion\r\n\r\n- DL-26-11-4413 (store ST-LU-007) was on board from the alarm at 07:05 until unloading at 10:05-10:25. It was exposed to temperature event INC-26-1117-RF22.\r\n- DL-26-11-4414 (store ST-KI-003) was on board from the alarm at 07:05 until unloading at 11:40-11:55. It was exposed to temperature event INC-26-1117-RF22.\r\n- DL-26-11-4412 (store ST-HH-014) was unloaded between 06:25 and 06:40, before the alarm. It was not exposed."
+  },
+  "p11": {
+   "file": "logger-report-RF31-2026-11-17.md",
+   "text": "# Temperature logger report LOG-RF31-1117\r\n\r\n*Synthetic demo document. Contoso, Fabrikam and Adatum are fictional companies; all people, IDs and figures are invented.*\r\n\r\n| Field | Value |\r\n| --- | --- |\r\n| Logger | LOG-RF31-1117, calibration certificate CAL-26-0802 (valid until 2027-08-02) |\r\n| Mounted on | Trailer of vehicle HH-FL 4905, refrigeration unit RF-31 |\r\n| Tour | T-1117-05 on Tuesday 2026-11-17 |\r\n| Set point | -20 °C |\r\n| Allowed range for frozen goods | -18 °C or colder (SOP-QM-014) |\r\n| Measuring point | Air temperature at the rear door |\r\n\r\n## Readings\r\n\r\n| Time | Air temperature | Event |\r\n| --- | --- | --- |\r\n| 04:30 | -19.8 °C | Logger started, trailer pre-cooled |\r\n| 05:00 | -19.5 °C | Departure from Contoso RDC Hamburg-Harburg |\r\n| 06:00 | -19.1 °C | |\r\n| 07:00 | -18.9 °C | |\r\n| 07:20 | -18.6 °C | Arrival at Bremen-Schwachhausen, doors open |\r\n| 07:35 | -17.2 °C | Unloading of DL-26-11-4420 finished, doors closed |\r\n| 08:00 | -18.7 °C | |\r\n| 08:35 | -18.2 °C | Arrival at Bremerhaven-Lehe, doors open |\r\n| 08:50 | -16.8 °C | Unloading of DL-26-11-4421 finished, doors closed |\r\n| 10:00 | -18.8 °C | |\r\n| 12:00 | -19.0 °C | |\r\n| 13:40 | -19.2 °C | Return to Contoso RDC Hamburg-Harburg |\r\n\r\n## Summary\r\n\r\nNo alarm was raised on tour T-1117-05. The highest reading of the day was -16.8 °C, measured with the doors open at Bremerhaven-Lehe. The air temperature never went above -15 °C, so there is no temperature event on this tour.\r\n\r\nDeliveries DL-26-11-4420 (store ST-HB-005) and DL-26-11-4421 (store ST-HB-009) were not exposed to any temperature event."
+  },
+  "p12": {
+   "file": "tour-sheet-T-1117-03.md",
+   "text": "# Tour sheet T-1117-03 (2026-11-17)\r\n\r\n*Synthetic demo document. Contoso, Fabrikam and Adatum are fictional companies; all people, IDs and figures are invented.*\r\n\r\n## Tour overview\r\n\r\n| Field | Value |\r\n| --- | --- |\r\n| Tour | T-1117-03 |\r\n| Date | Tuesday 2026-11-17 |\r\n| Carrier | Fabrikam Logistics |\r\n| Vehicle | HH-FL 4821 with temperature-controlled trailer |\r\n| Refrigeration unit | RF-22 |\r\n| Trailer logger | LOG-RF22-1117 |\r\n| Origin | Contoso RDC Hamburg-Harburg |\r\n| Departure | 04:30, trailer pre-cooled to -19.6 °C |\r\n| Return to RDC | 15:10 |\r\n| Driver | Fabrikam driver ID FL-1182 |\r\n\r\n## Stops: plan versus actual\r\n\r\n| Stop | Delivery | Store | Lot | Cartons | Window | Arrival | Unloading finished |\r\n| --- | --- | --- | --- | --- | --- | --- | --- |\r\n| 1 | DL-26-11-4412 | Contoso Fresh Market Hamburg-Eppendorf (ST-HH-014) | LOT-26-0929-A | 10 | 06:00-07:00 | 06:25 | 06:40 |\r\n| 2 | DL-26-11-4413 | Contoso Fresh Market Lübeck-Altstadt (ST-LU-007) | LOT-26-1103-B | 12 | 08:00-09:00 | 10:05 | 10:25 |\r\n| 3 | DL-26-11-4414 | Contoso Fresh Market Kiel-Holtenau (ST-KI-003) | LOT-26-1103-B | 8 | 09:30-10:30 | 11:40 | 11:55 |\r\n\r\nOne carton holds 24 tubs of Adatum Bourbon Vanilla Ice Cream 500 ml (ART-100245).\r\n\r\n## Driver remarks\r\n\r\n- Stop 1: delivery DL-26-11-4412 was unloaded normally. The air temperature at the trailer door was -18.4 °C.\r\n- Between stop 1 and stop 2: refrigeration unit RF-22 raised alarm A-17 at 07:05. The driver stopped at a rest area at 07:15 and tried to reset the unit. At 07:55 he phoned Fabrikam dispatch. A roadside technician arrived at 08:35 but could not repair the unit on site. Fabrikam dispatch decided to continue the tour, and the vehicle reached Lübeck-Altstadt at 10:05, more than an hour after the delivery window had closed.\r\n- Stop 2: the failed part was replaced in Lübeck-Altstadt after unloading, and unit RF-22 restarted at 10:40.\r\n- Stop 3: delivery DL-26-11-4414 reached Kiel-Holtenau at 11:40, also more than an hour late."
+  },
+  "p13": {
+   "file": "tour-sheet-T-1117-03.md",
+   "text": "2: the failed part was replaced in Lübeck-Altstadt after unloading, and unit RF-22 restarted at 10:40.\r\n- Stop 3: delivery DL-26-11-4414 reached Kiel-Holtenau at 11:40, also more than an hour late. The store's receiving probe was not available.\r\n- Fabrikam informed Contoso RDC dispatch about the unit failure at 12:55.\r\n\r\n## Deliveries on this tour\r\n\r\nDeliveries DL-26-11-4412, DL-26-11-4413 and DL-26-11-4414 are part of tour T-1117-03.\r\n\r\n- DL-26-11-4412 was delivered to ST-HH-014 and contains lot LOT-26-0929-A.\r\n- DL-26-11-4413 was delivered to ST-LU-007 and contains lot LOT-26-1103-B.\r\n- DL-26-11-4414 was delivered to ST-KI-003 and contains lot LOT-26-1103-B."
+  },
+  "p14": {
+   "file": "tour-sheet-T-1117-05.md",
+   "text": "# Tour sheet T-1117-05 (2026-11-17)\r\n\r\n*Synthetic demo document. Contoso, Fabrikam and Adatum are fictional companies; all people, IDs and figures are invented.*\r\n\r\n## Tour overview\r\n\r\n| Field | Value |\r\n| --- | --- |\r\n| Tour | T-1117-05 |\r\n| Date | Tuesday 2026-11-17 |\r\n| Carrier | Fabrikam Logistics |\r\n| Vehicle | HH-FL 4905 with temperature-controlled trailer |\r\n| Refrigeration unit | RF-31 |\r\n| Trailer logger | LOG-RF31-1117 |\r\n| Origin | Contoso RDC Hamburg-Harburg |\r\n| Departure | 05:00, trailer pre-cooled to -19.8 °C |\r\n| Return to RDC | 13:40 |\r\n| Driver | Fabrikam driver ID FL-0934 |\r\n\r\n## Stops: plan versus actual\r\n\r\n| Stop | Delivery | Store | Lot | Cartons | Window | Arrival | Unloading finished |\r\n| --- | --- | --- | --- | --- | --- | --- | --- |\r\n| 1 | DL-26-11-4420 | Contoso Fresh Market Bremen-Schwachhausen (ST-HB-005) | LOT-26-1103-B | 12 | 07:00-08:00 | 07:20 | 07:35 |\r\n| 2 | DL-26-11-4421 | Contoso Fresh Market Bremerhaven-Lehe (ST-HB-009) | LOT-26-1103-B | 6 | 08:30-09:30 | 08:35 | 08:50 |\r\n\r\nOne carton holds 24 tubs of Adatum Bourbon Vanilla Ice Cream 500 ml (ART-100245).\r\n\r\n## Driver remarks\r\n\r\nThe tour ran on time. Refrigeration unit RF-31 worked normally and raised no alarms. Both stores received their goods within the delivery window.\r\n\r\n## Deliveries on this tour\r\n\r\nDeliveries DL-26-11-4420 and DL-26-11-4421 are part of tour T-1117-05.\r\n\r\n- DL-26-11-4420 was delivered to ST-HB-005 and contains lot LOT-26-1103-B.\r\n- DL-26-11-4421 was delivered to ST-HB-009 and contains lot LOT-26-1103-B."
+  }
+ }
+}
