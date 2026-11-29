@@ -58,6 +58,14 @@ Follow up:
 
 Ask something the documents cannot answer, such as *"What is the supplier's insurance policy number?"* The agent should say "I don't know" and name what is missing. Then ask *"Should we recall the product?"* and note that it points to the Regional QM Lead and Corporate QM instead of deciding.
 
+### 7. The graph itself (optional, 2 minutes)
+
+Run `python hooks/run_graph_explorer.py` on your machine, or open the page it wrote, and click the box **INC-26-1117-RF22**.
+
+**Expected.** Everything else dims. The event is connected to two deliveries (DL-26-11-4413 and DL-26-11-4414) by `exposedTo` and to tour T-1117-03 by `occurredOnTour`. Hamburg-Eppendorf's delivery DL-26-11-4412 is on the same tour but has no arrow to the event.
+
+**Point out.** This is the structure the agent followed in step 2. Click an arrow to read the passages that state it, with the entity names highlighted: the graph invents nothing, it points back to the documents. The **Ontology** tab shows the schema that told Foundry IQ what to look for. If a store shows up twice (once by its ID, once by its name), say so: the extraction does not know they are the same entity ([why](testing.md#what-to-expect)).
+
 ## Talking points
 
 - **Why a graph and documents.** Documents carry the facts and the citations. The graph carries the relationships, so the agent can follow a chain across records without guessing.

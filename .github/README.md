@@ -17,7 +17,7 @@ This repository is a fork of [microsoft/ignite26-LAB673](https://github.com/micr
 | **Data** | Chocolate documents and a pre-built graph | 16 synthetic Markdown documents, an ontology and six evaluation questions |
 | **Infrastructure** | Lab environment for workshop attendees | Bicep for the demo: Foundry, Foundry IQ, Storage, Container Apps, role assignments |
 | **Setup** | Notebooks and lifecycle scripts | A Python job that creates the knowledge sources, knowledge base and agent |
-| **App** | Notebooks and a graph explorer | A chat app with cited answers and an evidence panel |
+| **App** | Notebooks and a graph explorer | A chat app with cited answers and an evidence panel, plus a read-only graph viewer |
 
 The lab is the starting point for the ideas (knowledge bases, ontology-driven entity graphs, agents that call a knowledge base over MCP) and for the shape of a few Bicep resources. See [`demo/docs/fork-notes.md`](../demo/docs/fork-notes.md) for what was reused and how to pull in lab updates.
 

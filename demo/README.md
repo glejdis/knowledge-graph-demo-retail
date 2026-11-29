@@ -91,6 +91,19 @@ python hooks/run_bootstrap.py evaluate --question Q1
 
 The check looks for key facts in each answer (a cheap regression guard, not a quality score), so read the answers too.
 
+### Look at the graph
+
+```powershell
+python hooks/run_graph_explorer.py       # draws the entity graph in your browser
+python hooks/run_graph_explorer.py gql "MATCH (d:Delivery)-[x]->(e:TemperatureEvent) WHERE x.predicate = 'exposedTo' RETURN d.name AS delivery"
+```
+
+![The graph explorer](docs/images/graph-explorer.png)
+
+*The explorer with the temperature event selected: the deliveries it reached, its tour, and the documents that state each relationship.*
+
+Both commands only read, using your `az login` identity. [docs/testing.md](docs/testing.md) explains how to test the demo at every level and how to read the graph, including why a few entities appear twice.
+
 ### Change the documents or the agent
 
 Edit files under `data/` or `src/bootstrap/prompts/`, then run `python hooks/run_bootstrap.py` (or `azd hooks run postprovision`). It is safe to repeat. After you change documents, run the knowledge source's indexer from the Azure portal (Search service, Indexers) to ingest the changes immediately; otherwise Foundry IQ picks them up within a day. A changed ontology needs `python hooks/run_bootstrap.py reset` first, because the ontology of an existing graph cannot be changed. Details are in [docs/deployment.md](docs/deployment.md#changing-documents-the-ontology-or-the-agent).
@@ -109,17 +122,18 @@ azd down --purge
 demo/
 ├─ azure.yaml                 azd project: web service + postprovision hook
 ├─ infra/                     Bicep: main.bicep and modules/ (see infra/README.md)
-├─ hooks/                     postprovision.sh|ps1 and run_bootstrap.py
+├─ hooks/                     postprovision.sh|ps1, run_bootstrap.py and run_graph_explorer.py
 ├─ src/
 │  ├─ bootstrap/              creates the knowledge sources, knowledge base and agent
 │  │  └─ prompts/             agent instructions and retrieval instructions
+│  ├─ graph_explorer/         read-only viewer and GQL command for the entity graph
 │  └─ web/                    FastAPI app + static chat UI (+ Dockerfile)
 ├─ data/
 │  ├─ documents/              16 synthetic documents (the knowledge)
 │  ├─ ontology/               classes and relations for the entity graph
 │  └─ evaluation/             six questions with the facts an answer must contain
 ├─ tests/                     unit tests (no Azure needed)
-└─ docs/                      architecture, demo script, deployment guide, fork notes
+└─ docs/                      architecture, demo script, testing guide, deployment guide, fork notes
 ```
 
 ## Configuration
@@ -156,4 +170,4 @@ pytest
 az bicep build --file infra/main.bicep --stdout > $null
 ```
 
-The tests cover the service request shapes, the evidence parsing, the web API and the consistency of the synthetic documents (for example, they recompute the temperature durations from the logger readings), so edits to the documents cannot silently contradict each other.
+The tests cover the service request shapes, the evidence parsing, the web API and the consistency of the synthetic documents (for example, they recompute the temperature durations from the logger readings), so edits to the documents cannot silently contradict each other. [docs/testing.md](docs/testing.md) lists the other ways to check the demo, from the offline app to the live graph.
