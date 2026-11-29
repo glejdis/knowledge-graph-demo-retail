@@ -20,10 +20,10 @@ Modules run in the order above; each one receives only what it needs, and `main.
 | Module | Resources | Built from |
 |---|---|---|
 | `monitoring` | Log Analytics, Application Insights | AVM `ptn/azd/monitoring` 0.2.1 |
-| `storage` | Storage account (no shared keys, no public blob access, soft delete on, versioning off), container `knowledge` | AVM `res/storage/storage-account` 0.33.3 |
+| `storage` | Storage account (no shared keys, no public blob access, soft delete on, versioning off), container `knowledge`, optional exception tag (`STORAGE_EXCEPTION_TAG`, empty by default) | AVM `res/storage/storage-account` 0.33.3 |
 | `search` | Search service with system-assigned identity, semantic ranker, knowledge retrieval plan | Raw resource (preview properties) |
 | `foundry` | `AIServices` account, project, `gpt-6-luna` and `text-embedding-3-large` deployments, `RemoteTool` connection to the knowledge base MCP endpoint | Raw resources (preview surface) |
-| `web` | User-assigned identity, Container Apps environment, Container Registry (Basic), container app on port 8000 (0.5 vCPU, 1 GiB, 0 to 2 replicas) | AVM `res/managed-identity/user-assigned-identity` 0.6.0, `ptn/azd/container-apps-stack` 0.4.0, `ptn/azd/container-app-upsert` 0.4.0 |
+| `web` | User-assigned identity, Container Apps environment, Container Registry (Basic), container app on port 8000 (0.5 vCPU, 1 GiB, 1 to 2 replicas) | AVM `res/managed-identity/user-assigned-identity` 0.6.0, `ptn/azd/container-apps-stack` 0.4.0, `ptn/azd/container-app-upsert` 0.4.0 |
 | `rbac` | Role assignments (table below) | Raw resources |
 
 API versions: Search `2026-09-01-preview`, Foundry account, project and deployments `2025-04-01-preview`, project connection `2025-10-01-preview`. The Search data-plane calls in the bootstrap job use `2026-11-01-preview`.

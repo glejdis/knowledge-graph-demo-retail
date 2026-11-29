@@ -13,7 +13,7 @@
     "searchSkuName": { "value": "${AZURE_SEARCH_SKU=serverless}" },
     "knowledgeRetrievalPlan": { "value": "${KNOWLEDGE_RETRIEVAL_PLAN=standard}" },
     "disableLocalAuth": { "value": "${DISABLE_LOCAL_AUTH=true}" },
-    "webAppExists": { "value": "${SERVICE_WEB_RESOURCE_EXISTS=false}" },
-    "webMinReplicas": { "value": "${WEB_MIN_REPLICAS=0}" }
+    "storageExceptionTag": { "value": "${STORAGE_EXCEPTION_TAG}" },
+    "webAppExists": { "value": "${SERVICE_WEB_RESOURCE_EXISTS=false}" }
   }
 }

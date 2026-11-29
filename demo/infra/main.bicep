@@ -54,11 +54,14 @@ param knowledgeRetrievalPlan string = 'standard'
 @description('Turn off API keys on Search and Foundry. Set to false only if a preview feature needs keys.')
 param disableLocalAuth bool = true
 
+// --- Tenant policy ----------------------------------------------------------------------------------------
+@description('''Optional tag, written name=value, that exempts the storage account from a tenant policy that disables public
+network access on storage accounts. Off by default. Set it only if your organization allows the exception for this demo.''')
+param storageExceptionTag string = ''
+
 // --- Web app ----------------------------------------------------------------------------------------------
 @description('True when the container app already exists. azd sets it through SERVICE_WEB_RESOURCE_EXISTS.')
 param webAppExists bool = false
-@description('0 lets the web app scale to zero when idle.')
-param webMinReplicas int = 0
 
 // Names shared with the bootstrap job. They are returned as outputs, so the job never hard-codes them.
 var knowledgeBaseName = 'incident-kb'
@@ -95,6 +98,7 @@ module storage 'modules/storage.bicep' = {
     name: baseName
     location: location
     tags: tags
+    exceptionTag: storageExceptionTag
   }
 }
 
@@ -143,7 +147,6 @@ module web 'modules/web.bicep' = {
     foundryProjectEndpoint: foundry.outputs.projectEndpoint
     agentName: agentName
     webAppExists: webAppExists
-    minReplicas: webMinReplicas
   }
 }
 

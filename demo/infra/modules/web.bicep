@@ -24,8 +24,9 @@ param agentName string
 @description('True when the container app already exists, so provisioning keeps its current image.')
 param webAppExists bool = false
 
-@description('0 lets the app scale to zero when idle.')
-param minReplicas int = 0
+// The container-app Verified Module needs at least one replica, so this app cannot scale to zero.
+@minValue(1)
+param minReplicas int = 1
 param maxReplicas int = 2
 
 module identity 'br/public:avm/res/managed-identity/user-assigned-identity:0.6.0' = {
