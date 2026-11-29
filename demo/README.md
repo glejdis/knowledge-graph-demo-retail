@@ -6,7 +6,7 @@ Built on **Foundry IQ** (knowledge bases and entity graphs in Azure AI Search) a
 
 ![The chat app](docs/images/ui-live.png)
 
-*The deployed app answering the scope question. The Evidence tab lists the entity-graph query result first, then the retrieved documents; the file-name chips in the answer jump to their sources.*
+*The deployed app answering the scope question. The Evidence tab shows what the agent asked the knowledge base, the entity-graph query result as a table, then the passages of the documents that the answer cites (marked), and below them the other retrieved passages. Tables, headings and lists are rendered, not shown as raw Markdown, and the file-name chips in the answer jump to their passages.*
 
 ![The Graph tab](docs/images/graph-tab.png)
 
