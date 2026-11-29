@@ -1,0 +1,132 @@
+"""Command line entry point.
+
+    python -m bootstrap                 # provision: documents, knowledge sources, knowledge base, agent
+    python -m bootstrap evaluate        # ask the deployed agent the evaluation questions
+
+azd runs `provision` after `azd provision` (see hooks/postprovision.*). Both commands are safe to repeat.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import logging
+import sys
+from collections.abc import Sequence
+
+from azure.core.credentials import TokenCredential
+from azure.identity import DefaultAzureCredential
+
+from . import agent, documents, evaluate, knowledge, verify
+from .local_env import write_web_env
+from .search_api import SearchAdminClient, SearchApiError
+from .settings import DOCUMENTS_DIR, ONTOLOGY_FILE, Settings, SettingsError
+
+log = logging.getLogger("bootstrap")
+
+STEPS = 6
+
+
+def build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(prog="python -m bootstrap", description=__doc__.split("\n\n")[0])
+    commands = parser.add_subparsers(dest="command")
+
+    provision = commands.add_parser("provision", help="create the documents, knowledge base and agent (default)")
+    provision.add_argument("--skip-upload", action="store_true", help="do not upload the documents again")
+    provision.add_argument("--no-graph", action="store_true", help="do not create the entity-graph knowledge source")
+    provision.add_argument("--skip-verify", action="store_true", help="do not run the retrieval smoke test")
+
+    check = commands.add_parser("evaluate", help="ask the deployed agent the evaluation questions")
+    check.add_argument("--question", action="append", metavar="ID", help="only this question, for example Q1")
+    return parser
+
+
+def step(number: int, title: str) -> None:
+    log.info("[%d/%d] %s", number, STEPS, title)
+
+
+def provision(settings: Settings, credential: TokenCredential, args: argparse.Namespace) -> None:
+    search = SearchAdminClient(settings.search_endpoint, credential)
+    sources = [settings.docs_source_name]
+
+    step(1, "Uploading the documents")
+    if args.skip_upload:
+        log.info("  skipped")
+    else:
+        documents.sync_documents(settings, credential, DOCUMENTS_DIR)
+
+    step(2, "Creating the knowledge sources")
+    knowledge.create_knowledge_source(search, knowledge.docs_source_definition(settings))
+    use_graph = settings.enable_entity_graph and not args.no_graph
+    if use_graph:
+        ontology = json.loads(ONTOLOGY_FILE.read_text(encoding="utf-8"))
+        graph = knowledge.graph_source_definition(settings, ontology)
+        if knowledge.try_create_graph_source(search, graph):
+            sources.append(settings.graph_source_name)
+    else:
+        log.info("  entity graph disabled")
+
+    step(3, "Waiting for ingestion (this takes a few minutes)")
+    for name in sources:
+        try:
+            result = knowledge.wait_for_ingestion(search, name)
+        except knowledge.IngestionError as error:
+            if name == settings.docs_source_name:
+                raise
+            log.warning("  %s", error)
+            continue
+        log.info("  %s: %d items processed, %d failed", name, result.processed, result.failed)
+        for message in result.errors:
+            log.warning("    %s", message)
+        if result.failed and name == settings.docs_source_name:
+            raise knowledge.IngestionError(f"Knowledge source '{name}' failed to ingest {result.failed} documents.")
+
+    step(4, "Creating the knowledge base")
+    knowledge.ensure_knowledge_base(search, knowledge.knowledge_base_definition(settings, sources))
+
+    step(5, "Checking retrieval")
+    if args.skip_verify:
+        log.info("  skipped")
+    else:
+        verify.smoke_test(search, settings.knowledge_base_name)
+
+    step(6, "Creating the agent")
+    agent.create_agent_version(settings, credential)
+    env_file = write_web_env(settings)
+    log.info("\nReady. Run the chat app locally with the values in %s, or open the deployed web app.", env_file)
+
+
+def run_evaluation(settings: Settings, credential: TokenCredential, args: argparse.Namespace) -> int:
+    results = evaluate.run(settings, credential, args.question)
+    failed = [result for result in results if not result.passed]
+    log.info("\n%d of %d questions passed", len(results) - len(failed), len(results))
+    return 1 if failed else 0
+
+
+def parse_args(argv: Sequence[str] | None) -> argparse.Namespace:
+    """Parse the command line; `provision` is the default command, so options may follow the module name directly."""
+    arguments = list(sys.argv[1:] if argv is None else argv)
+    if not arguments or (arguments[0].startswith("-") and arguments[0] not in ("-h", "--help")):
+        arguments.insert(0, "provision")
+    return build_parser().parse_args(arguments)
+
+
+def main(argv: Sequence[str] | None = None) -> int:
+    logging.basicConfig(level=logging.INFO, format="%(message)s", stream=sys.stdout)
+    logging.getLogger("azure").setLevel(logging.WARNING)
+
+    args = parse_args(argv)
+    try:
+        settings = Settings.from_env()
+        credential = DefaultAzureCredential()
+        if args.command == "evaluate":
+            return run_evaluation(settings, credential, args)
+        provision(settings, credential, args)
+    except (SettingsError, SearchApiError, knowledge.IngestionError, verify.VerificationError) as error:
+        log.error("\nERROR: %s", error)
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

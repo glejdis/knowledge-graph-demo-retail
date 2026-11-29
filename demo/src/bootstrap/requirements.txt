@@ -1,0 +1,5 @@
+azure-identity>=1.19,<2
+azure-ai-projects>=2.11,<3
+azure-storage-blob>=12.23,<13
+requests>=2.32,<3
+PyYAML>=6.0,<7
