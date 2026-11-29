@@ -29,7 +29,7 @@ The lab is where the ideas and several resource shapes come from. The demo does 
 | The role assignments between Search, Foundry and Storage | [`infra/modules/rbac.bicep`](../infra/modules/rbac.bicep) |
 | The knowledge source, knowledge base and MCP-agent sequence in the notebooks | [`src/bootstrap`](../src/bootstrap): the same steps, written as one repeatable job |
 | An ontology that drives the entity graph | [`data/ontology/incident-ontology.jsonld`](../data/ontology/incident-ontology.jsonld) |
-| The graph explorer (`src/explorer`): Cytoscape with a layered layout | [`src/graph_explorer`](../src/graph_explorer): a new, smaller viewer. The lab's explorer is written for the Cocoarynth indexes and authenticates with an admin key, which this deployment turns off; only the choice of libraries is the same |
+| The graph explorer (`src/explorer`): Cytoscape with a layered layout | The **Graph tab** of the chat app ([`graph.js`](../src/web/app/static/graph.js), [`graph.py`](../src/web/app/graph.py), [`graph_source.py`](../src/web/app/graph_source.py)): a new, smaller viewer that reads the demo's own graph live. The lab's explorer is written for the Cocoarynth indexes and authenticates with an admin key, which this deployment turns off; only the choice of libraries (Cytoscape with a layered layout) is the same |
 | Model choices and the Search region (`gpt-6-luna`, `text-embedding-3-large`, `westcentralus`) | Defaults in [`infra/main.parameters.json`](../infra/main.parameters.json) |
 
 ## What is different on purpose
@@ -41,7 +41,7 @@ The lab is where the ideas and several resource shapes come from. The demo does 
 | Infrastructure | One Bicep file with lifecycle scripts for Skillable | Bicep modules plus [Azure Verified Modules](https://azure.github.io/Azure-Verified-Modules/) where they cover the resource; raw resources only for preview features |
 | Authentication | Lab defaults | Keyless: managed identities and Microsoft Entra ID; every role in one file |
 | Setup of the data plane | Notebooks | A Python job that `azd` runs after provisioning, safe to repeat |
-| App | Notebooks and a graph explorer | A chat app with a cited answer and an evidence panel, plus a read-only graph viewer |
+| App | Notebooks and a graph explorer | A chat app with a cited answer, an evidence tab and a live graph tab |
 
 **Why Bicep and not Terraform.** The lab and `azd` are Bicep-first, the Verified Modules used here are Bicep modules, and Bicep types follow new ARM API versions directly, which suits the preview resources in this demo. One language and one tool (`azd`) keep the deployment short. If you prefer Terraform, the module boundaries in [`infra/`](../infra/README.md) map one to one.
 

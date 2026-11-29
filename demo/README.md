@@ -6,7 +6,11 @@ Built on **Foundry IQ** (knowledge bases and entity graphs in Azure AI Search) a
 
 ![The chat app](docs/images/ui-live.png)
 
-*The deployed app answering the scope question. The Evidence panel lists the entity-graph query result first, then the retrieved documents; the file-name chips in the answer jump to their sources.*
+*The deployed app answering the scope question. The Evidence tab lists the entity-graph query result first, then the retrieved documents; the file-name chips in the answer jump to their sources.*
+
+![The Graph tab](docs/images/graph-tab.png)
+
+*The Graph tab after the same answer. It reads the entity graph live from Foundry IQ and lights up what the answer is built on: the entities have a dark outline and are joined by blue arrows, and the rest of the graph fades. Click a box or an arrow to see how it connects and the passages that state it.*
 
 > **Status: deployed and tested once** (Foundry, Storage and Container Apps in West US 3, Foundry IQ in West Central US). The Bicep, the bootstrap job and the web app ran end to end against a live subscription; the first run found and fixed several issues, most of them now covered by tests. Not tested: a second region, and a clean `azd up` in one command (each of its three phases was run on its own). The entity graph and the MCP project connection are preview features and can change. See [troubleshooting](docs/deployment.md#troubleshooting) if a step fails.
 
@@ -36,6 +40,7 @@ The full walkthrough, with what to point out, is in [docs/demo-script.md](docs/d
 4. The knowledge base plans sub-queries, searches the **document** source and the **entity-graph** source in parallel, and returns the evidence.
 5. Foundry IQ uses the Foundry models (chat and embeddings) for planning, vectors and graph extraction.
 6. The agent writes a cited answer. The app shows the answer and the evidence next to each other.
+7. The **Graph tab** reads the entity graph from Foundry IQ with the app's own identity (read-only), draws it, and lights up the entities that the answer is built on: the ones the graph query returned and the ones the answer mentions.
 
 The diagram's source is [docs/architecture.drawio](docs/architecture.drawio) (open it in draw.io or the VS Code extension).
 
@@ -80,7 +85,7 @@ azd up
 
 ### Use it
 
-Open `WEB_URL` (or run `azd env get-value WEB_URL`) and pick one of the starter questions. To run the app on your machine against the deployed agent, start it as in the offline example without `APP_MODE`; the bootstrap job has written `src/web/.env` with the project endpoint and agent name, and your `az login` or `azd auth login` identity is used.
+Open `WEB_URL` (or run `azd env get-value WEB_URL`) and pick one of the starter questions. To run the app on your machine against the deployed agent, start it as in the offline example without `APP_MODE`; the bootstrap job has written `src/web/.env` with the project endpoint, the agent name and the search endpoint, and your `az login` or `azd auth login` identity is used.
 
 Check the agent against the six questions in [data/evaluation/questions.yaml](data/evaluation/questions.yaml):
 
@@ -93,16 +98,15 @@ The check looks for key facts in each answer (a cheap regression guard, not a qu
 
 ### Look at the graph
 
+Open the **Graph** tab next to the Evidence tab. It draws the entity graph as it is in Foundry IQ right now (it refreshes itself every 30 seconds while it is open), and after each answer it lights up the entities that the answer is built on. A badge on the tab shows how many while another tab is open. Select a box to see its relationships and source documents, an arrow to read the passages that state it, and use the chips to hide a type.
+
+To query the graph directly, without a language model:
+
 ```powershell
-python hooks/run_graph_explorer.py       # draws the entity graph in your browser
-python hooks/run_graph_explorer.py gql "MATCH (d:Delivery)-[x]->(e:TemperatureEvent) WHERE x.predicate = 'exposedTo' RETURN d.name AS delivery"
+python hooks/run_bootstrap.py gql "MATCH (d:Delivery)-[x]->(e:TemperatureEvent) WHERE x.predicate = 'exposedTo' RETURN d.name AS delivery"
 ```
 
-![The graph explorer](docs/images/graph-explorer.png)
-
-*The explorer with the temperature event selected: the deliveries it reached, its tour, and the documents that state each relationship.*
-
-Both commands only read, using your `az login` identity. [docs/testing.md](docs/testing.md) explains how to test the demo at every level and how to read the graph, including why a few entities appear twice.
+[docs/testing.md](docs/testing.md) explains how to test the demo at every level and how to read the graph.
 
 ### Change the documents or the agent
 
@@ -122,12 +126,11 @@ azd down --purge
 demo/
 ├─ azure.yaml                 azd project: web service + postprovision hook
 ├─ infra/                     Bicep: main.bicep and modules/ (see infra/README.md)
-├─ hooks/                     postprovision.sh|ps1, run_bootstrap.py and run_graph_explorer.py
+├─ hooks/                     postprovision.sh|ps1 and run_bootstrap.py
 ├─ src/
-│  ├─ bootstrap/              creates the knowledge sources, knowledge base and agent
+│  ├─ bootstrap/              creates the knowledge sources, knowledge base and agent; also evaluate, gql and reset
 │  │  └─ prompts/             agent instructions and retrieval instructions
-│  ├─ graph_explorer/         read-only viewer and GQL command for the entity graph
-│  └─ web/                    FastAPI app + static chat UI (+ Dockerfile)
+│  └─ web/                    FastAPI app + static chat UI with the Graph tab (+ Dockerfile)
 ├─ data/
 │  ├─ documents/              16 synthetic documents (the knowledge)
 │  ├─ ontology/               classes and relations for the entity graph
@@ -154,8 +157,8 @@ Set values with `azd env set NAME value`. Defaults are in [infra/main.parameters
 
 ## Security and cost notes
 
-- **The web app has no sign-in.** Anyone with the URL can ask questions and spend model tokens. That is acceptable for a short demo with synthetic data; for anything longer, turn on Container Apps authentication with Microsoft Entra ID or restrict the ingress. Scale-out is capped at two replicas.
-- **Everything else is keyless.** Services call each other with managed identities, and every role assignment is listed in one file ([infra/modules/rbac.bicep](infra/modules/rbac.bicep)). The only secret is the Application Insights connection string, which is stored as a Container Apps secret.
+- **The web app has no sign-in.** Anyone with the URL can ask questions and spend model tokens, and can see the entity graph and the passages behind it (the Graph tab reads them with a read-only role). That is acceptable for a short demo with synthetic data; for anything longer, turn on Container Apps authentication with Microsoft Entra ID or restrict the ingress. Scale-out is capped at two replicas.
+- **Everything else is keyless.** Services call each other with managed identities, and every role assignment is listed in one file ([infra/modules/rbac.bicep](infra/modules/rbac.bicep)); the web app's identity can invoke the agent and read the search indexes, nothing more. The only secret is the Application Insights connection string, which is stored as a Container Apps secret.
 - **The storage account is reachable over the internet, protected by identity.** Foundry IQ and the bootstrap job need to reach it. Shared keys and anonymous blob access are off. If your tenant forces storage accounts private, the job cannot upload; see [Tenant policies](docs/deployment.md#tenant-policies).
 - **Small fixed costs, the rest pay per use.** The web app keeps one small replica running (0.5 vCPU, 1 GiB), and the container registry (Basic tier) and Log Analytics ingestion cost a little too. Models, Foundry IQ retrieval and ingestion are pay per use. Use the [Azure pricing calculator](https://azure.microsoft.com/pricing/calculator/) for an estimate, and run `azd down --purge` when you are done.
 - **Preview features.** The entity graph and the MCP project connection are in preview and can change. If the service rejects the graph source, the job continues with documents only and says so in its log.

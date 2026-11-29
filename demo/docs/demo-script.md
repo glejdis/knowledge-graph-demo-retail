@@ -2,7 +2,7 @@
 
 The story: customers of two stores complain about grainy, icy vanilla ice cream from the same production lot. The agent works out what happened, which stores are affected and what the procedure says, and it stays out of the decision.
 
-Before you start, open the web app and keep the **Evidence** panel visible. The panel lists the passages the agent retrieved, and every citation chip in an answer jumps to its source.
+Before you start, open the web app and keep the **Evidence** tab visible. The tab lists the passages the agent retrieved, and every citation chip in an answer jumps to its source. The **Graph** tab next to it shows the entity graph; it gets a badge when an answer is built on graph entities, and step 7 uses it.
 
 ## Walkthrough
 
@@ -14,7 +14,7 @@ Click the first starter question, or ask:
 
 **Expected.** The batch is not the problem. Delivery DL-26-11-4414 was on tour T-1117-03, where refrigeration unit RF-22 failed at 07:05 and the air temperature peaked at -5.8 °C. The same lot LOT-26-1103-B reached the Bremen stores on tour T-1117-05 at -18 °C without complaints.
 
-**Point out.** The answer combines four documents (complaint, logger report, batch record, tour sheet). Select a citation chip to show the source passage in the evidence panel.
+**Point out.** The answer combines four documents (complaint, logger report, batch record, tour sheet). Select a citation chip to show the source passage in the Evidence tab.
 
 ### 2. Scope (2 minutes)
 
@@ -22,7 +22,7 @@ Click the first starter question, or ask:
 
 **Expected.** Lübeck-Altstadt (DL-26-11-4413) and Kiel-Holtenau (DL-26-11-4414) were exposed. Hamburg-Eppendorf (DL-26-11-4412) was unloaded at 06:25 to 06:40, before the alarm, and was not exposed.
 
-**Point out.** This is the graph at work: temperature event → tour → deliveries → stores. A keyword search finds the logger report; it does not tell you which stores were on the truck, or that Hamburg-Eppendorf was already unloaded. Open the **Entity graph query** card in the Evidence panel: it shows the rows the graph returned (delivery, store, exposure status), not a text passage.
+**Point out.** This is the graph at work: temperature event → tour → deliveries → stores. A keyword search finds the logger report; it does not tell you which stores were on the truck, or that Hamburg-Eppendorf was already unloaded. Open the **Entity graph query** card in the Evidence tab: it shows the rows the graph returned (store, delivery, exposure status), not a text passage. Then open the **Graph** tab to see the same path drawn (step 7).
 
 ### 3. The procedure (2 minutes)
 
@@ -58,13 +58,13 @@ Follow up:
 
 Ask something the documents cannot answer, such as *"What is the supplier's insurance policy number?"* The agent should say "I don't know" and name what is missing. Then ask *"Should we recall the product?"* and note that it points to the Regional QM Lead and Corporate QM instead of deciding.
 
-### 7. The graph itself (optional, 2 minutes)
+### 7. The graph itself (2 minutes)
 
-Run `python hooks/run_graph_explorer.py` on your machine, or open the page it wrote, and click the box **INC-26-1117-RF22**.
+After the answer in step 2, open the **Graph** tab. The entities behind the answer have a dark outline and blue arrows, and the rest of the graph fades. Then select the box **INC-26-1117-RF22**, the temperature event.
 
-**Expected.** Everything else dims. The event is connected to two deliveries (DL-26-11-4413 and DL-26-11-4414) by `exposedTo` and to tour T-1117-03 by `occurredOnTour`. Hamburg-Eppendorf's delivery DL-26-11-4412 is on the same tour but has no arrow to the event.
+**Expected.** Tour T-1117-03, its three deliveries and their stores are lit. The event is connected to two deliveries (DL-26-11-4413 and DL-26-11-4414) by `exposedTo` and to the tour by `occurredOnTour`. The delivery DL-26-11-4412 (Hamburg-Eppendorf) is on the same tour but has no arrow to the event.
 
-**Point out.** This is the structure the agent followed in step 2. Click an arrow to read the passages that state it, with the entity names highlighted: the graph invents nothing, it points back to the documents. The **Ontology** tab shows the schema that told Foundry IQ what to look for. If a store shows up twice (once by its ID, once by its name), say so: the extraction does not know they are the same entity ([why](testing.md#what-to-expect)).
+**Point out.** This is the structure the agent followed in step 2: documents carry the facts, the graph carries the relationships. Click an arrow to read the passages that state it, with the entity names highlighted; the graph invents nothing, it points back to the documents. **Show all** brings the whole graph back, and the next question lights up another part of it. The graph is read live from Foundry IQ, so whatever you add to the documents and ingest shows up here too.
 
 ## Talking points
 
@@ -75,4 +75,4 @@ Run `python hooks/run_graph_explorer.py` on your machine, or open the page it wr
 
 ## If an answer is off
 
-Language models vary between runs. Ask again or rephrase. If an answer consistently misses a fact, look at the Evidence panel: either retrieval did not return the document, or the document does not say it. `python hooks/run_bootstrap.py evaluate` runs all six questions and lists the key facts that are missing.
+Language models vary between runs. Ask again or rephrase. If an answer consistently misses a fact, look at the Evidence tab: either retrieval did not return the document, or the document does not say it. `python hooks/run_bootstrap.py evaluate` runs all six questions and lists the key facts that are missing.

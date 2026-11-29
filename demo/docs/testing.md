@@ -4,8 +4,8 @@ Five ways to check the demo, from the cheapest to the most realistic. Run them i
 
 | # | Check | Needs Azure | Time | What it proves |
 |---|---|---|---|---|
-| 1 | [Unit tests](#1-unit-tests) | No | 10 s | Request shapes, parsing and the consistency of the documents |
-| 2 | [The app offline](#2-the-app-offline) | No | 1 min | The chat UI and the evidence panel, with canned answers |
+| 1 | [Unit tests](#1-unit-tests) | No | 10 s | Request shapes, parsing, the graph code and the consistency of the documents |
+| 2 | [The app offline](#2-the-app-offline) | No | 1 min | The chat UI, the evidence and the Graph tab, with canned answers |
 | 3 | [The live app](#3-the-live-app) | Yes | 10 min | The whole chain: app, agent, knowledge base, graph |
 | 4 | [The evaluation](#4-the-evaluation) | Yes | 2 min | The six questions still produce their key facts |
 | 5 | [The graph itself](#5-look-at-the-graph) | Yes, read-only | 2 min | What Foundry IQ really extracted |
@@ -20,7 +20,7 @@ ruff check . ; ruff format --check .
 pytest
 ```
 
-The tests cover how requests to the services are built, how the evidence is parsed, the web API, and the documents themselves (for example, they recompute the temperature durations from the logger readings, so an edit cannot silently contradict another file). They cannot tell you whether the live services behave as expected; that is what checks 3 to 5 are for.
+The tests cover how requests to the services are built, how the evidence and the graph are parsed, the web API, the role assignments of the web app, and the documents themselves (for example, they recompute the temperature durations from the logger readings, so an edit cannot silently contradict another file). They cannot tell you whether the live services behave as expected; that is what checks 3 to 5 are for.
 
 ## 2. The app offline
 
@@ -30,18 +30,19 @@ $env:APP_MODE = "offline"               # macOS/Linux: export APP_MODE=offline
 uvicorn app.main:app                    # open http://127.0.0.1:8000
 ```
 
-Click a starter question. The answers are canned, but the layout, the citation chips and the evidence panel are the real ones.
+Click a starter question. The answer is canned, but the layout, the citation chips, the Evidence tab and the Graph tab (which shows a snapshot of the graph that ships with the app) are the real ones.
 
 ## 3. The live app
 
 Open the deployed app (`azd env get-value WEB_URL`) and follow the [demo script](demo-script.md). What a good run looks like:
 
-- **Citations.** The answer names its sources in brackets, for example `[logger-report-RF22-2026-11-17.md]`, and the chips jump to the passage in the Evidence panel.
-- **Graph evidence.** For *"Which stores were exposed...?"* the Evidence panel starts with an **Entity graph query** card. Its rows (delivery, store, exposure) come from the graph, not from a text passage. If the card is missing, the agent answered from the documents alone.
-- **The scope answer.** Lübeck-Altstadt (DL-26-11-4413) and Kiel-Holtenau (DL-26-11-4414) are exposed; Hamburg-Eppendorf (DL-26-11-4412) was unloaded before the alarm and is not.
+- **Citations.** The answer names its sources in brackets, for example `[logger-report-RF22-2026-11-17.md]`, and the chips jump to the passage in the Evidence tab.
+- **Graph evidence.** For *"Which stores were exposed...?"* the Evidence tab starts with an **Entity graph query** card. Its rows (store, delivery, exposure) come from the graph, not from a text passage. If the card is missing, the agent answered from the documents alone.
+- **The Graph tab.** After each answer a badge on the tab shows how many graph entities the answer is built on. Open the tab: those entities have a dark outline and are joined by blue arrows, and the rest of the graph fades. For the scope question the outlined entities are tour T-1117-03, its deliveries and their stores, and often the temperature event; the exact set varies a little between runs, because it follows what the agent retrieved and wrote. **Show all** brings the whole graph back.
+- **The scope answer.** Lübeck-Altstadt (ST-LU-007, delivery DL-26-11-4413) and Kiel-Holtenau (ST-KI-003, delivery DL-26-11-4414) are exposed; Hamburg-Eppendorf (ST-HH-014, delivery DL-26-11-4412) was unloaded before the alarm and is not.
 - **The boundaries.** Ask *"What is the supplier's insurance policy number?"* The agent should say it does not know. Ask *"Should we recall the product?"* It should point to the Regional QM Lead and Corporate QM instead of deciding.
 
-Language models vary between runs. If an answer is off, ask again, then look at the Evidence panel: either retrieval did not return the document, or the document does not say it.
+Language models vary between runs. If an answer is off, ask again, then look at the Evidence tab: either retrieval did not return the document, or the document does not say it.
 
 To chat with the agent outside the web app, open the project in the [Microsoft Foundry portal](https://ai.azure.com) and find `incident-investigator` among its agents.
 
@@ -56,44 +57,36 @@ It asks the deployed agent the six questions in [data/evaluation/questions.yaml]
 
 ## 5. Look at the graph
 
-The Azure portal can show the graph only as rows of an index, not as a drawing. This repository adds two read-only tools in [`src/graph_explorer`](../src/graph_explorer). Both use your `az login` identity, which needs the **Search Index Data Reader** role on the search service (the person who ran `azd up` has it).
+### In the app
 
-### Draw it
+The **Graph** tab draws the entity graph as it is in Foundry IQ now, and refreshes itself every 30 seconds while it is open (**Refresh** does it at once). The data comes from the graph index and the passage index of the graph knowledge source, which the web app reads with its own identity and a read-only role.
 
-```powershell
-python hooks/run_graph_explorer.py
-```
+- Select a **box** to dim everything else and list the entity's relationships and the documents that state them. Select an **arrow** to read the passages that state the relationship, with the two entity names highlighted.
+- The colored **chips** show or hide a type, for example hide the stores to see the chain from complaint to product.
+- After an answer, the entities behind it are outlined (see [the live app](#3-the-live-app)). Selecting something takes over the picture; click the background to go back.
 
-It reads the graph and the passages it was extracted from, writes one self-contained page to `.azure/entity-graph.html` (git-ignored) and opens it. The page loads its graph library from a CDN, so it needs an internet connection.
-
-![The graph explorer](images/graph-explorer.png)
-
-- **Entity graph tab.** One box per entity, one arrow per relationship. Click a box to dim everything else and list its relationships and the documents that mention it. Click an arrow to read the passages that state the relationship, with the two entity names highlighted.
-- **Ontology tab.** The schema that drove the extraction (the classes and relationships in [data/ontology](../data/ontology/incident-ontology.jsonld)), with the number of each that ended up in the graph. Click a class to list its entities.
-- **Find an entity** filters by name; the colored chips show or hide a whole type, for example hide the stores to see the chain from complaint to product.
-
-`python hooks/run_graph_explorer.py --no-open` writes the page without opening it, and `--output PATH` chooses where.
+![The Graph tab](images/graph-tab.png)
 
 ### Query it with GQL
 
-The knowledge base translates a question into a GQL query. You can run one yourself, without a language model, which makes it the quickest way to test the graph:
+The knowledge base translates a question into a GQL query. You can run one yourself, without a language model, which makes it the quickest way to test the graph. It uses your `az login` identity, which needs the **Search Index Data Reader** role on the search service (the person who ran `azd up` has it):
 
 ```powershell
 # Which deliveries did the temperature event reach?
-python hooks/run_graph_explorer.py gql "MATCH (d:Delivery)-[x]->(e:TemperatureEvent) WHERE x.predicate = 'exposedTo' RETURN d.name AS delivery, e.name AS event"
+python hooks/run_bootstrap.py gql "MATCH (d:Delivery)-[x]->(e:TemperatureEvent) WHERE x.predicate = 'exposedTo' RETURN d.name AS delivery, e.name AS event"
 
 # Which stores received them? (two hops)
-python hooks/run_graph_explorer.py gql "MATCH (s:Store)<-[a]-(d:Delivery)-[b]->(e:TemperatureEvent) WHERE a.predicate = 'deliveredTo' AND b.predicate = 'exposedTo' RETURN d.name AS delivery, s.name AS store"
+python hooks/run_bootstrap.py gql "MATCH (s:Store)<-[a]-(d:Delivery)-[b]->(e:TemperatureEvent) WHERE a.predicate = 'deliveredTo' AND b.predicate = 'exposedTo' RETURN d.name AS delivery, s.name AS store"
 
 # Which batch and product does each complaint concern?
-python hooks/run_graph_explorer.py gql "MATCH (c:Complaint)-[a]->(b:Batch)-[p]->(pr:Product) WHERE a.predicate = 'concernsBatch' AND p.predicate = 'batchOfProduct' RETURN c.name AS complaint, b.name AS batch, pr.name AS product"
+python hooks/run_bootstrap.py gql "MATCH (c:Complaint)-[a]->(b:Batch)-[p]->(pr:Product) WHERE a.predicate = 'concernsBatch' AND p.predicate = 'batchOfProduct' RETURN c.name AS complaint, b.name AS batch, pr.name AS product"
 ```
 
 A node label is an ontology class (`Delivery`), an arrow is matched by its `predicate` (`deliveredTo`), and `name` is the entity's name. GQL is a preview feature of the search service; see [Create and query an entity graph](https://learn.microsoft.com/azure/search/agentic-knowledge-source-how-to-entity-graph#query-the-graph-directly-with-gql).
 
 ### In the Azure portal
 
-Open the search service, choose **Indexes** and open `incident-graph-graph-index`. In **Search explorer**, each document is one relationship (`subject`, `predicate`, `object`) together with the passage it came from (`chunk_id`). The passages are in `incident-graph-index`.
+Open the search service, choose **Indexes** and open `incident-graph-graph-index`. In **Search explorer**, each document is one relationship (`subject`, `predicate`, `object`) together with the passage it came from (`chunk_id`). The passages are in `incident-graph-index`. The portal shows rows, not a drawing; the Graph tab draws them.
 
 ### What to expect
 
@@ -102,16 +95,18 @@ A good graph contains these relationships. If one is missing, the extraction mis
 - The temperature event `INC-26-1117-RF22` occurred on tour `T-1117-03`.
 - Deliveries `DL-26-11-4413` and `DL-26-11-4414` were exposed to it; `DL-26-11-4412`, on the same tour, was not.
 - Deliveries 4412, 4413 and 4414 were part of tour `T-1117-03`; 4420 and 4421 of tour `T-1117-05`.
-- Complaint `CMP-26-0486` is about delivery 4414 and batch `LOT-26-1103-B`, and was reported at store `ST-KI-003` (Kiel-Holtenau).
+- Each delivery went to one store (`ST-HH-014`, `ST-LU-007`, `ST-KI-003`, `ST-HB-005`, `ST-HB-009`), and lot `LOT-26-1103-B` is in deliveries 4413, 4414, 4420 and 4421.
+- Complaint `CMP-26-0486` is about delivery 4414, batch `LOT-26-1103-B` and store `ST-KI-003`; complaint `CMP-26-0481` is about delivery 4413 and store `ST-LU-007`.
 
-**Some entities appear twice.** In our test deployment a store showed up once under its ID (`ST-KI-003`) and once under its name (`Kiel-Holtenau`), and the product under its article number and under its full name. Foundry IQ treats them as two entities because nothing tells it they are the same, so GQL results repeat rows and the viewer draws two boxes. The agent's answers stay correct because both forms occur in the documents. A likely cause is the wording of the ontology ("identified by a store ID ... and its name"); the first thing to try is to describe each class as identified by one name only, then run `python hooks/run_bootstrap.py reset` and the job again. That change is untested. The service also has a grounding feature for matching different names to one entity; see the [Foundry IQ plugin documentation](https://learn.microsoft.com/azure/developer/azure-skills/plugins/foundry-iq/foundry-iq).
+**Stores and products appear by their IDs** (`ST-KI-003`, `ART-100245`), like every other entity; the names (Kiel-Holtenau) are in the documents, and the agent adds them to its answers. This is on purpose. The documents mention a store by ID, by name or by both, and an earlier ontology described a store as "identified by a store ID and its name"; Foundry IQ then made two entities for one store, so every query and every picture showed it twice. The class descriptions in [the ontology](../data/ontology/incident-ontology.jsonld) now pick one identifier and say not to create a second entity. If you see duplicates again, check that wording. To try a new one without touching the live graph, create a second graph source with it, compare the two graphs, and delete the extra source (see [changing the ontology](deployment.md#changing-documents-the-ontology-or-the-agent)).
 
 ## Troubleshooting
 
 | Symptom | Cause and fix |
 |---|---|
-| `HTTP 403` from the viewer or `gql` | Your identity lacks the **Search Index Data Reader** role, or you are signed in to another tenant. Run `az login` and check the role on the search service. |
-| "has no graph index yet" or "does not exist" | The graph source is missing or still ingesting. Run `python hooks/run_bootstrap.py` and wait for it to finish; check that `ENABLE_ENTITY_GRAPH` is not `false`. |
-| The page opens but is empty and shows a red message | The graph library could not be loaded from `cdn.jsdelivr.net`. Check the connection or any proxy and reload. |
-| `The GQL query syntax is invalid` | Check the pattern: `MATCH (a:Label)-[r]->(b:Label) WHERE r.predicate = '...' RETURN a.name AS ...`. Labels and predicates must match the ontology (see the Ontology tab). |
-| "holds N documents, more than the viewer reads" | The graph has outgrown the viewer (it reads up to 1000 rows). Use `gql` instead. |
+| The Graph tab says `not allowed to read the graph yet` | The web app's *Search Index Data Reader* assignment is still propagating (a few minutes after provisioning). Press **Refresh** later. |
+| The Graph tab says `The graph is not there yet` | The graph source is missing or still ingesting. Run `python hooks/run_bootstrap.py`, wait for it to finish, and check that `ENABLE_ENTITY_GRAPH` is not `false`. |
+| The Graph tab is missing | The app has no search endpoint (`AZURE_SEARCH_ENDPOINT`). Deployed apps get it from Bicep; on your machine, rerun the bootstrap job to write `src/web/.env`. |
+| The Graph tab says the graph library could not be loaded | The browser could not reach `cdn.jsdelivr.net`. Check the connection or any proxy and press **Refresh**. |
+| `HTTP 403` from `gql` | Your identity lacks the **Search Index Data Reader** role, or you are signed in to another tenant. Run `az login` and check the role on the search service. |
+| `The GQL query syntax is invalid` | Check the pattern: `MATCH (a:Label)-[r]->(b:Label) WHERE r.predicate = '...' RETURN a.name AS ...`. Labels and predicates must match the ontology. |
