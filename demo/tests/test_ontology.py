@@ -46,3 +46,14 @@ def test_ontology_answers_the_scope_question() -> None:
     relationships = {node["@id"] for node in load_graph() if node["@type"] == "owl:ObjectProperty"}
 
     assert {"ex:exposedTo", "ex:deliveredTo", "ex:partOfTour", "ex:aboutDelivery"} <= relationships
+
+
+def test_stores_and_products_are_named_by_one_identifier() -> None:
+    """Stores and products appear in the documents by ID and by name. Told to identify them by both, the extraction
+    made two entities for one store (ST-KI-003 and Kiel-Holtenau), so the class descriptions pick one name."""
+    comments = {node["@id"]: node.get("rdfs:comment", "") for node in load_graph()}
+
+    assert "store ID" in comments["ex:Store"]
+    assert "article number" in comments["ex:Product"]
+    assert "never create a separate entity" in comments["ex:Store"]
+    assert "never create a separate entity" in comments["ex:Product"]

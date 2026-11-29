@@ -8,7 +8,7 @@
     {
       "@id": "ex:Product",
       "@type": "owl:Class",
-      "rdfs:comment": "A sellable article, identified by its name and article number such as ART-100245."
+      "rdfs:comment": "A sellable article. Name the entity by its article number exactly as written in the documents, for example ART-100245. The description of the article (its name and size) is another name for the same article: never create a separate entity for it."
     },
     {
       "@id": "ex:Batch",
@@ -28,7 +28,7 @@
     {
       "@id": "ex:Store",
       "@type": "owl:Class",
-      "rdfs:comment": "A retail store, identified by a store ID such as ST-KI-003 and its name."
+      "rdfs:comment": "A retail store. Name the entity by its store ID exactly as written in the documents, for example ST-KI-003. The trade name of the store (for example Kiel-Holtenau) is another name for the same store: never create a separate entity for it."
     },
     {
       "@id": "ex:Complaint",
