@@ -17,6 +17,8 @@ class EvidenceItem(BaseModel):
     title: str
     snippet: str
     source: str | None = None
+    # True when the answer cites the document of this passage.
+    cited: bool = False
 
 
 class ToolCall(BaseModel):
@@ -24,6 +26,8 @@ class ToolCall(BaseModel):
 
     name: str
     arguments: str | None = None
+    # The questions that the agent put to the knowledge base in this call, when the arguments hold them.
+    queries: list[str] = []
     status: str | None = None
 
 

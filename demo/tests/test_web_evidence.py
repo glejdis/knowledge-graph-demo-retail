@@ -6,6 +6,7 @@ import json
 from types import SimpleNamespace
 
 from app.evidence import (
+    cited_first,
     extract_answer,
     extract_evidence,
     extract_graph_values,
@@ -78,15 +79,25 @@ def test_blob_documents_become_evidence_titled_by_file_name() -> None:
     assert item.ref_id == "0"
 
 
-def test_a_graph_query_becomes_a_small_table() -> None:
+def test_a_graph_query_becomes_a_markdown_table() -> None:
     (item,) = parse_grounding(grounding(graph_document()))
 
     assert item.title == "Entity graph query"
     assert item.snippet.splitlines() == [
-        "delivery | store | exposure_status",
-        "DL-26-11-4413 | ST-LU-007 | exposed",
-        "DL-26-11-4412 | ST-HH-014 | not exposed",
+        "| delivery | store | exposure_status |",
+        "| --- | --- | --- |",
+        "| DL-26-11-4413 | ST-LU-007 | exposed |",
+        "| DL-26-11-4412 | ST-HH-014 | not exposed |",
     ]
+
+
+def test_a_pipe_inside_a_graph_value_does_not_break_the_table() -> None:
+    document = graph_document()
+    document["content"] = json.dumps({"columns": ["name"], "rows": [{"name": "a|b"}]})
+
+    (item,) = parse_grounding(grounding(document))
+
+    assert item.snippet.splitlines()[-1] == r"| a\|b |"
 
 
 def test_documents_keep_their_order_and_skip_entries_that_are_not_objects() -> None:
@@ -117,6 +128,110 @@ def test_long_snippets_are_shortened_and_line_endings_normalized() -> None:
     assert item.snippet.startswith("line one\nline two")
 
 
+def test_a_long_snippet_ends_at_a_whole_word() -> None:
+    (item,) = parse_grounding(grounding(blob_document(snippet="delivery " * 200)))
+
+    assert len(item.snippet) <= 700
+    assert item.snippet.endswith("delivery…")
+
+
+def test_a_long_snippet_never_ends_inside_a_table_row() -> None:
+    table = [
+        "| Time | Event |",
+        "| --- | --- |",
+        *(f"| 06:{minute:02d} | Door open, unloading |" for minute in range(60)),
+    ]
+
+    (item,) = parse_grounding(grounding(blob_document(snippet="\n".join(table))))
+
+    *rows, last = item.snippet.splitlines()
+    assert len(item.snippet) <= 700
+    assert last == "…"
+    assert all(row.startswith("| ") and row.endswith(" |") for row in rows)
+
+
+def test_a_cut_right_after_a_table_keeps_the_ellipsis_off_the_last_row() -> None:
+    table = "\n".join(["| Time | Event |", "| --- | --- |", *(f"| 06:{m:02d} | Door open |" for m in range(10))])
+    padding = "x" * (696 - len(table))  # the text up to the blank line after the table is exactly 699 characters
+
+    (item,) = parse_grounding(grounding(blob_document(snippet=f"{padding}\n{table}\n\n" + "closing words " * 40)))
+
+    assert item.snippet.endswith("| 06:09 | Door open |\n…")
+
+
+def test_a_table_that_would_be_cut_right_after_its_header_is_left_out() -> None:
+    intro = ("word " * 128).strip()
+    table = ["| Time | Event |", "| --- | --- |", *(f"| 06:{m:02d} | Door open, unloading |" for m in range(30))]
+
+    (item,) = parse_grounding(grounding(blob_document(snippet="\n".join([intro, *table]))))
+
+    assert item.snippet == intro + "…"
+
+
+def test_a_table_whose_separator_is_cut_is_left_out_too() -> None:
+    intro = ("word " * 134).strip()  # the separator row starts at 687, so the limit cuts it
+    table = ["| Time | Event |", "| --- | --- |", *(f"| 06:{m:02d} | Door open, unloading |" for m in range(30))]
+
+    (item,) = parse_grounding(grounding(blob_document(snippet="\n".join([intro, *table]))))
+
+    assert item.snippet == intro + "…"
+
+
+def test_a_table_with_a_whole_row_is_kept() -> None:
+    intro = ("word " * 120).strip()  # the third row starts at 697, so the limit cuts it
+    table = ["| Time | Event |", "| --- | --- |", *(f"| 06:{m:02d} | Door open, unloading |" for m in range(30))]
+
+    (item,) = parse_grounding(grounding(blob_document(snippet="\n".join([intro, *table]))))
+
+    assert item.snippet.splitlines()[-4:] == [
+        "| --- | --- |",
+        "| 06:00 | Door open, unloading |",
+        "| 06:01 | Door open, unloading |",
+        "…",
+    ]
+
+
+def test_a_heading_keeps_the_ellipsis_on_a_line_of_its_own() -> None:
+    table = ["| Time | Event |", "| --- | --- |", *(f"| 06:{m:02d} | Door open, unloading |" for m in range(30))]
+    text = "x" * 624 + "\n\n## Readings\n\n" + "\n".join(table)  # the first row starts at 670, so the limit cuts it
+
+    (item,) = parse_grounding(grounding(blob_document(snippet=text)))
+
+    assert item.snippet.splitlines()[-2:] == ["## Readings", "…"]
+
+
+def test_a_bullet_that_is_cut_right_after_its_marker_is_left_out() -> None:
+    text = "x" * 600 + "\n- " + "y" * 200  # the only space after the marker is the one that the cut would fall back to
+
+    (item,) = parse_grounding(grounding(blob_document(snippet=text)))
+
+    assert item.snippet == "x" * 600 + "…"
+
+
+def test_the_ellipsis_after_a_list_goes_on_a_line_of_its_own() -> None:
+    text = "\n".join(f"- item number {number} of the list" for number in range(40))
+
+    (item,) = parse_grounding(grounding(blob_document(snippet=text)))
+
+    *_, last_item, ellipsis = item.snippet.splitlines()
+    assert last_item.startswith("- item")
+    assert ellipsis == "…"
+
+
+def test_a_passage_that_starts_inside_a_table_row_loses_the_end_of_that_row() -> None:
+    snippet = "to Contoso RDC Hamburg-Harburg |\n| 05:00 | -19.0 °C | |\n\n## Temperature event"
+
+    (item,) = parse_grounding(grounding(blob_document(snippet=snippet)))
+
+    assert item.snippet == "| 05:00 | -19.0 °C | |\n\n## Temperature event"
+
+
+def test_a_passage_that_is_only_the_end_of_a_row_is_kept() -> None:
+    (item,) = parse_grounding(grounding(blob_document(snippet="to Contoso RDC Hamburg-Harburg |")))
+
+    assert item.snippet == "to Contoso RDC Hamburg-Harburg |"
+
+
 def test_evidence_is_collected_from_all_calls_without_duplicates() -> None:
     record = grounding(blob_document())
     output = [mcp_call(record), mcp_call(record), SimpleNamespace(type="message"), mcp_call(None)]
@@ -133,6 +248,28 @@ def test_graph_results_are_listed_before_documents() -> None:
         "tour-sheet-T-1117-03.md",
         "logger-report-RF22-2026-11-17.md",
     ]
+
+
+def test_passages_of_cited_documents_are_marked_and_listed_after_the_graph_results() -> None:
+    items = parse_grounding(grounding(blob_document(TOUR_URL, "Tour"), graph_document(), blob_document()))
+    answer = "RF-22 stopped at 07:05 [logger-report-RF22-2026-11-17.md]."
+
+    ordered = cited_first(items, answer)
+
+    assert [(item.title, item.cited) for item in ordered] == [
+        ("Entity graph query", False),
+        ("logger-report-RF22-2026-11-17.md", True),
+        ("tour-sheet-T-1117-03.md", False),
+    ]
+
+
+def test_an_answer_without_citations_leaves_the_order_alone() -> None:
+    items = parse_grounding(grounding(blob_document(TOUR_URL, "Tour"), blob_document()))
+
+    ordered = cited_first(items, "I don't know.")
+
+    assert [item.title for item in ordered] == [item.title for item in items]
+    assert not any(item.cited for item in ordered)
 
 
 def test_the_cells_of_graph_queries_are_collected_for_the_graph_tab() -> None:
@@ -174,6 +311,24 @@ def test_failed_tool_calls_are_flagged() -> None:
     call = SimpleNamespace(type="mcp_call", name="knowledge_base_retrieve", arguments=None, output=None, error="boom")
 
     assert extract_tool_calls([call])[0].status == "failed"
+
+
+def test_tool_calls_carry_the_questions_that_were_asked() -> None:
+    arguments = json.dumps({"query_variants": ["Which stores were exposed?", "  ", "Trade names of ST-LU-007?"]})
+    call = SimpleNamespace(
+        type="mcp_call", name="knowledge_base_retrieve", arguments=arguments, output=None, error=None
+    )
+
+    (tool_call,) = extract_tool_calls([call])
+
+    assert tool_call.queries == ["Which stores were exposed?", "Trade names of ST-LU-007?"]
+
+
+def test_arguments_without_questions_leave_the_queries_empty() -> None:
+    for arguments in (None, "not json", "[1]", '{"other": 1}', '{"query_variants": "a question"}'):
+        call = SimpleNamespace(type="mcp_call", name="knowledge_base_retrieve", arguments=arguments, error=None)
+
+        assert extract_tool_calls([call])[0].queries == []
 
 
 def test_file_name_decodes_url_paths() -> None:

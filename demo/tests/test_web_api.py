@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import re
+
 from fastapi.testclient import TestClient
 
 from app.agent_client import AgentReply
@@ -43,6 +45,7 @@ def test_chat_returns_answer_evidence_and_activity() -> None:
     assert body["conversation_id"] == "conv-9"
     assert "RF-22" in body["answer"]
     assert body["evidence"][0]["title"] == "logger-report-RF22-2026-11-17.md"
+    assert body["evidence"][0]["cited"] is True  # the answer cites that file
     assert body["tool_calls"][0]["name"] == "knowledge_base_retrieve"
     assert agent.questions == [("What happened?", "conv-9")]
 
@@ -86,6 +89,17 @@ def test_offline_preview_answers_without_azure() -> None:
 
     assert body["offline"] is True
     assert "Offline preview" in body["answer"]
+
+
+def test_the_offline_answer_cites_only_documents_that_the_offline_evidence_holds() -> None:
+    """The preview shows which sources an answer cites and the jump from a citation to its passage."""
+    body = TestClient(create_app(AppSettings(offline=True))).post("/api/chat", json={"message": "hi"}).json()
+
+    cited = set(re.findall(r"\[([^\]\n]+\.md)\]", body["answer"]))
+    assert cited
+    assert cited <= {item["title"] for item in body["evidence"]}
+    assert body["evidence"][0]["snippet"].startswith("| store | delivery | exposure_status |")
+    assert body["tool_calls"][0]["queries"] == ["hi"]
 
 
 def test_config_lists_the_sample_questions() -> None:

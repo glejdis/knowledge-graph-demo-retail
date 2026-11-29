@@ -32,6 +32,7 @@ MARKER = re.compile(r"【[^】]*】")
 WRITTEN_MARKER = re.compile(r"(\s?)\[(\d+:\d+)†[^\]]*\]")
 MARKER_KEY = re.compile(r"(\d+:\d+)†")
 REPEATED_CITATION = re.compile(r"(\[[^\]\n]+\.md\])(?:\s*\1)+")
+CITATION = re.compile(r"\[([^\]\n]+\.md)\]")
 # The model also puts markers in brackets of its own, which leaves [[file.md]] once they are resolved, or [] if not.
 WRAPPED_CITATIONS = re.compile(r"\[\s*((?:\[[^\[\]\n]+\.md\]\s*)+)\]")
 EMPTY_BRACKETS = re.compile(r"\s?\[\s*\]")
@@ -56,8 +57,29 @@ def first_text(record: dict[str, Any], names: tuple[str, ...]) -> str | None:
     return None
 
 
+MARKDOWN_BLOCK_LINE = re.compile(r"\s*(?:[|#]|[-*]\s|\d+[.)]\s)")  # a row, a heading or a list item: "…" would join it
+# A table that is nothing but its header, after a line that is not a table row: with or without the separator row.
+HEADER_ONLY_TABLE = re.compile(r"(?<!\|)\n\|[^\n]*(?:\n\|[\s:|-]*)?\Z")
+BARE_LIST_MARKER = re.compile(r"\n\s*(?:[-*]|\d+[.)])\Z")
+
+
 def truncate(text: str, limit: int) -> str:
-    return text if len(text) <= limit else text[: limit - 1].rstrip() + "…"
+    """Shorten `text` to at most `limit` characters. The evidence is shown as Markdown, so the cut falls between
+    words, never inside a table row, and not right after a table's header (a lone row of column names) or a list
+    marker (an empty bullet). The ellipsis goes on a line of its own after a table, a heading or a list."""
+    if len(text) <= limit:
+        return text
+    kept = text[: limit - 1]
+    last_line = kept[kept.rfind("\n") + 1 :]
+    if "\n" in kept and last_line.lstrip().startswith("|"):
+        kept = kept[: kept.rfind("\n")]
+    else:
+        boundary = max(kept.rfind(" "), kept.rfind("\n"))
+        if boundary > limit // 2:
+            kept = kept[:boundary]
+    kept = HEADER_ONLY_TABLE.sub("", kept.rstrip()).rstrip()
+    kept = BARE_LIST_MARKER.sub("", kept).rstrip()
+    return kept + ("\n…" if MARKDOWN_BLOCK_LINE.match(kept[kept.rfind("\n") + 1 :]) else "…")
 
 
 # --- Answer --------------------------------------------------------------------------------------------------
@@ -120,13 +142,30 @@ def parse_record(content: Any) -> dict[str, Any] | None:
     return None
 
 
+def table_row(cells: Iterable[Any]) -> str:
+    """One Markdown table row. A pipe or a line break inside a value would end the cell or the row."""
+    escaped = (" ".join(str(cell).split()).replace("|", "\\|") for cell in cells)
+    return "| " + " | ".join(escaped) + " |"
+
+
 def graph_table(result: dict[str, Any] | None, fallback: str) -> str:
-    """An entity-graph query result as a small text table."""
+    """An entity-graph query result as a Markdown table."""
     if not result or "rows" not in result:
         return fallback
     columns = [str(column) for column in result.get("columns") or []]
-    rows = [" | ".join(str(row.get(column, "")) for column in columns) for row in result["rows"]]
-    return "\n".join([" | ".join(columns), *rows]) if rows else "The query returned no rows."
+    if not result["rows"] or not columns:
+        return "The query returned no rows."
+    rows = [table_row(row.get(column, "") for column in columns) for row in result["rows"]]
+    return "\n".join([table_row(columns), table_row("-" * 3 for _ in columns), *rows])
+
+
+def drop_cut_row(text: str) -> str:
+    """A passage that starts in the middle of a table row begins with the end of that row ("... |"), which would read
+    as a stray line of text. It is dropped, unless it is all that the passage holds."""
+    first, _, rest = text.partition("\n")
+    if rest.strip() and first.rstrip().endswith("|") and not first.lstrip().startswith("|"):
+        return rest.lstrip("\n")
+    return text
 
 
 def to_evidence(index: int, document: Any) -> EvidenceItem | None:
@@ -143,7 +182,7 @@ def to_evidence(index: int, document: Any) -> EvidenceItem | None:
         source = (first_text(record, SOURCE_FIELDS) if record else None) or url
         title = file_name(source) if source else f"Result {index + 1}"
         snippet = (first_text(record, SNIPPET_FIELDS) if record else None) or text
-    snippet = truncate(snippet.replace("\r\n", "\n").strip(), MAX_SNIPPET_CHARS)
+    snippet = truncate(drop_cut_row(snippet.replace("\r\n", "\n").strip()), MAX_SNIPPET_CHARS)
     return EvidenceItem(ref_id=str(index), title=title, snippet=snippet, source=source)
 
 
@@ -181,11 +220,24 @@ def mcp_calls(output: Iterable[Any]) -> list[Any]:
     return [item for item in output or [] if read(item, "type") == "mcp_call"]
 
 
+def asked_questions(arguments: Any) -> list[str]:
+    """The questions in the arguments of a knowledge base call (its `query_variants`); none if the arguments differ."""
+    try:
+        parsed = json.loads(arguments) if isinstance(arguments, str) else None
+    except ValueError:
+        return []
+    variants = parsed.get("query_variants") if isinstance(parsed, dict) else None
+    if not isinstance(variants, list):
+        return []
+    return [variant.strip() for variant in variants if isinstance(variant, str) and variant.strip()]
+
+
 def extract_tool_calls(output: Iterable[Any]) -> list[ToolCall]:
     return [
         ToolCall(
             name=str(read(call, "name") or "tool"),
             arguments=truncate(str(read(call, "arguments")), MAX_ARGUMENT_CHARS) if read(call, "arguments") else None,
+            queries=asked_questions(read(call, "arguments")),
             status="failed" if read(call, "error") else (read(call, "status") or "completed"),
         )
         for call in mcp_calls(output)
@@ -207,6 +259,14 @@ def extract_evidence(output: Iterable[Any]) -> list[EvidenceItem]:
                 seen.add(key)
                 evidence.append(item)
     return sorted(evidence, key=lambda item: item.title != GRAPH_TITLE)
+
+
+def cited_first(evidence: list[EvidenceItem], answer: str) -> list[EvidenceItem]:
+    """Mark the passages of the documents that the answer cites, and list them right after the graph results, so that
+    what the answer rests on is not buried among everything that was retrieved."""
+    cited = set(CITATION.findall(answer))
+    marked = [item.model_copy(update={"cited": item.title in cited}) for item in evidence]
+    return sorted(marked, key=lambda item: (item.title != GRAPH_TITLE, not item.cited))
 
 
 def extract_graph_values(output: Iterable[Any]) -> list[str]:

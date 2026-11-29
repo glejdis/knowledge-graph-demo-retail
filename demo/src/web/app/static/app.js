@@ -1,6 +1,7 @@
 // Chat UI. No framework and no build step; every piece of text is inserted with textContent (never innerHTML).
 
 import { createGraphView } from "./graph.js";
+import { renderMarkdown } from "./markdown.js";
 
 const messagesEl = document.getElementById("messages");
 const samplesEl = document.getElementById("samples");
@@ -58,24 +59,7 @@ function markGraphEntities(names) {
 
 // --- Rendering ---------------------------------------------------------------------------------------------
 
-// Tokens inside a line: **bold** and [file.md] citations (the server has already turned the service's markers into these).
-const INLINE = /(\*\*[^*]+\*\*|\[[^\]\n]+\.md\])/g;
-
-function appendInline(parent, text) {
-  for (const part of text.split(INLINE)) {
-    if (!part) continue;
-    if (part.startsWith("**") && part.endsWith("**")) {
-      const strong = document.createElement("strong");
-      strong.textContent = part.slice(2, -2);
-      parent.append(strong);
-    } else if (part.startsWith("[") && part.endsWith("]")) {
-      parent.append(citation(part.slice(1, -1)));
-    } else {
-      parent.append(part);
-    }
-  }
-}
-
+// In an answer, a file name in brackets is a citation (the server has already turned the service's markers into these).
 function citation(name) {
   const button = document.createElement("button");
   button.type = "button";
@@ -83,41 +67,6 @@ function citation(name) {
   button.textContent = name;
   button.addEventListener("click", () => highlightEvidence(name));
   return button;
-}
-
-// Minimal Markdown: headings, paragraphs, "-" / "*" bullet lists and "1." numbered lists.
-function renderAnswer(text) {
-  const fragment = document.createDocumentFragment();
-  let list = null;
-  for (const raw of text.split("\n")) {
-    const line = raw.trim();
-    const heading = line.match(/^#{1,6}\s+(.*)/);
-    const bullet = line.match(/^[-*]\s+(.*)/);
-    const numbered = line.match(/^\d+[.)]\s+(.*)/);
-    if (heading) {
-      list = null;
-      const title = document.createElement("h4");
-      appendInline(title, heading[1]);
-      fragment.append(title);
-    } else if (bullet || numbered) {
-      const tag = bullet ? "ul" : "ol";
-      if (!list || list.tagName.toLowerCase() !== tag) {
-        list = document.createElement(tag);
-        fragment.append(list);
-      }
-      const item = document.createElement("li");
-      appendInline(item, (bullet || numbered)[1]);
-      list.append(item);
-    } else if (line) {
-      list = null;
-      const paragraph = document.createElement("p");
-      appendInline(paragraph, line);
-      fragment.append(paragraph);
-    } else {
-      list = null;
-    }
-  }
-  return fragment;
 }
 
 function addMessage(kind, content) {
@@ -130,30 +79,75 @@ function addMessage(kind, content) {
   return el;
 }
 
-function renderEvidence(evidence, toolCalls) {
+const DEFAULT_HINT = evidenceHintEl.textContent;
+
+// What the agent asked the knowledge base. A call whose arguments hold no questions shows them as they are.
+function renderActivity(toolCalls) {
   activityEl.replaceChildren();
-  if (toolCalls.length) {
-    activityEl.append(`Knowledge base calls: ${toolCalls.length}`);
-    for (const call of toolCalls) {
-      const code = document.createElement("code");
-      code.textContent = `${call.name}${call.arguments ? " " + call.arguments : ""}`;
-      activityEl.append(code);
+  if (!toolCalls.length) return;
+  const list = document.createElement("ol");
+  for (const call of toolCalls) {
+    const questions = call.queries?.length ? call.queries : [call.arguments || call.name];
+    for (const question of questions) {
+      const item = document.createElement("li");
+      item.textContent = question;
+      item.classList.toggle("raw", !call.queries?.length);
+      item.classList.toggle("failed", call.status === "failed");
+      list.append(item);
     }
   }
+  const title = document.createElement("strong");
+  title.textContent = "Asked the knowledge base";
+  activityEl.append(title, list);
+}
+
+function evidenceCard(item) {
+  const li = document.createElement("li");
+  li.className = "evidence-item";
+  li.classList.toggle("cited", item.cited);
+  li.dataset.title = item.title;
+  const title = document.createElement("h3");
+  title.textContent = item.title;
+  if (item.cited) {
+    const pill = document.createElement("span");
+    pill.className = "pill";
+    pill.textContent = "cited";
+    title.append(pill);
+  }
+  const body = document.createElement("div");
+  body.className = "evidence-body";
+  body.append(renderMarkdown(item.snippet));
+  li.append(title, body);
+  return li;
+}
+
+function evidenceSummary(evidence) {
+  if (!evidence.length) return DEFAULT_HINT;
+  const cited = new Set(evidence.filter((item) => item.cited).map((item) => item.title)).size;
+  const passages = `${evidence.length} ${evidence.length === 1 ? "passage" : "passages"} retrieved`;
+  const documents = cited ? `${cited} ${cited === 1 ? "document" : "documents"}` : "no document";
+  return `${passages}; the answer cites ${documents}. Select a citation to jump to its source.`;
+}
+
+// The server lists the passages of the cited documents right after the graph result and marks them.
+function renderEvidence(evidence, toolCalls) {
+  renderActivity(toolCalls);
 
   evidenceListEl.replaceChildren();
-  evidenceHintEl.hidden = evidence.length > 0;
+  let seenCited = false;
+  let dividerShown = false;
   for (const item of evidence) {
-    const li = document.createElement("li");
-    li.className = "evidence-item";
-    li.dataset.title = item.title;
-    const title = document.createElement("h3");
-    title.textContent = item.title;
-    const snippet = document.createElement("p");
-    snippet.textContent = item.snippet;
-    li.append(title, snippet);
-    evidenceListEl.append(li);
+    seenCited ||= item.cited;
+    if (seenCited && !item.cited && !dividerShown) {
+      dividerShown = true;
+      const divider = document.createElement("li");
+      divider.className = "evidence-divider";
+      divider.textContent = "Also retrieved";
+      evidenceListEl.append(divider);
+    }
+    evidenceListEl.append(evidenceCard(item));
   }
+  evidenceHintEl.textContent = evidenceSummary(evidence);
 }
 
 function highlightEvidence(name) {
@@ -188,7 +182,7 @@ async function send(message) {
 
     conversationId = body.conversation_id;
     pending.remove();
-    addMessage("assistant", renderAnswer(body.answer));
+    addMessage("assistant", renderMarkdown(body.answer, { citation }));
     renderEvidence(body.evidence, body.tool_calls);
     markGraphEntities(body.graph_entities || []);
   } catch (error) {

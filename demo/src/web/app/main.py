@@ -11,6 +11,7 @@ from fastapi import FastAPI, HTTPException, Response
 from fastapi.staticfiles import StaticFiles
 
 from .agent_client import AgentClient, AgentReply, FoundryAgentClient, build_credential
+from .evidence import cited_first
 from .graph import mentioned_names
 from .graph_source import GraphReader, GraphUnavailable, SearchGraphReader
 from .offline import OfflineAgentClient, OfflineGraphReader
@@ -126,7 +127,7 @@ def create_app(
         return ChatResponse(
             conversation_id=reply.conversation_id,
             answer=reply.answer,
-            evidence=reply.evidence,
+            evidence=cited_first(reply.evidence, reply.answer),
             tool_calls=reply.tool_calls,
             graph_entities=entities_behind(reply),
             offline=settings.offline,

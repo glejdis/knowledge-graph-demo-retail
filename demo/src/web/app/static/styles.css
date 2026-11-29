@@ -196,13 +196,40 @@ mark { background: #fde68a; border-radius: 2px; }
 
 .activity { margin-bottom: 12px; padding: 8px 10px; border-radius: 8px; background: var(--bg); font-size: 12px; color: var(--muted); }
 .activity:empty { display: none; }
-.activity code { display: block; margin-top: 4px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.activity strong { color: var(--ink); }
+.activity ol { margin: 4px 0 0; padding-left: 18px; }
+.activity li { overflow-wrap: anywhere; }
+.activity li.raw { font-family: ui-monospace, Consolas, monospace; }
+.activity li.failed::after { content: " (failed)"; color: var(--error); }
 
 .evidence-list { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 10px; }
 .evidence-item { padding: 10px 12px; border: 1px solid var(--border); border-radius: 10px; background: var(--card); }
+.evidence-item.cited { border-left: 3px solid var(--accent); }
 .evidence-item.highlight { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
-.evidence-item h3 { margin: 0 0 4px; font-size: 13px; color: var(--accent); overflow-wrap: anywhere; }
-.evidence-item p { margin: 0; font-size: 13px; color: var(--ink); white-space: pre-wrap; overflow-wrap: anywhere; }
+.evidence-divider { margin: 6px 0 -2px; color: var(--muted); font-size: 11px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; }
+.evidence-item h3 { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; margin: 0 0 6px; font-size: 13px; color: var(--accent); overflow-wrap: anywhere; }
+.pill { padding: 0 8px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); font-size: 11px; font-weight: 600; }
+
+/* A passage is Markdown (see markdown.js). */
+.evidence-body { font-size: 13px; overflow-wrap: anywhere; }
+.evidence-body > :first-child { margin-top: 0; }
+.evidence-body > :last-child { margin-bottom: 0; }
+.evidence-body p { margin: 0 0 6px; }
+.evidence-body h4 { margin: 10px 0 4px; font-size: 13px; }
+.evidence-body ul, .evidence-body ol { margin: 0 0 6px; padding-left: 20px; }
+.evidence-body ul { list-style-type: disc; } /* the evidence list is an ol, which would give a nested ul hollow bullets */
+.evidence-body p > em:only-child { color: var(--muted); font-size: 12px; } /* the note that marks a synthetic document */
+
+/* Tables, in the answer and in the evidence. A wide one scrolls inside its card instead of squeezing its columns. */
+.table-wrap { max-width: 100%; margin: 6px 0 8px; overflow-x: auto; }
+.table-wrap table { width: 100%; border-collapse: collapse; font-size: 12px; }
+.table-wrap th, .table-wrap td { padding: 3px 8px; border-bottom: 1px solid var(--border); text-align: left; vertical-align: top; overflow-wrap: normal; }
+.table-wrap th { background: var(--bg); color: var(--muted); font-weight: 600; }
+.table-wrap .token { white-space: nowrap; }
+.table-wrap td:not(.token) { min-width: 16ch; } /* long text keeps a readable width; the table scrolls instead */
+.table-wrap tr:last-child td { border-bottom: 0; }
+.table-wrap table.record td:first-child { width: 36%; color: var(--muted); font-weight: 600; }
+code { padding: 0 4px; border-radius: 4px; background: var(--bg); font: 12px ui-monospace, Consolas, monospace; }
 
 .footer { padding: 8px 24px 14px; color: var(--muted); font-size: 12px; text-align: center; }
 
