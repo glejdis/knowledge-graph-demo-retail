@@ -7,6 +7,7 @@
 //  Foundry IQ (Search) identity  Cognitive Services User           Foundry account   Content Understanding and model access
 //  Foundry project identity      Search Index Data Reader          Search service    The agent's MCP connection queries the KB
 //  Web app identity              Foundry User                      Foundry account   Invokes the agent
+//  Web app identity              Search Index Data Reader          Search service    The Graph tab reads the entity graph
 //  Person who runs azd           Storage Blob Data Contributor     Storage account   Bootstrap job uploads the documents
 //  Person who runs azd           Search Service / Index Data *     Search service    Bootstrap job creates knowledge sources + KB
 //  Person who runs azd           Foundry User + Project Manager    Foundry account   Bootstrap job creates the agent; local runs
@@ -106,6 +107,17 @@ resource projectReadsSearch 'Microsoft.Authorization/roleAssignments@2022-04-01'
   scope: search
   properties: {
     principalId: foundryProjectPrincipalId
+    principalType: 'ServicePrincipal'
+    roleDefinitionId: subscriptionResourceId('Microsoft.Authorization/roleDefinitions', roles.searchIndexDataReader)
+  }
+}
+
+// Read-only: the web app draws the entity graph from the indexes, and cannot change anything in the search service.
+resource webReadsGraph 'Microsoft.Authorization/roleAssignments@2022-04-01' = {
+  name: guid(search.id, webPrincipalId, roles.searchIndexDataReader)
+  scope: search
+  properties: {
+    principalId: webPrincipalId
     principalType: 'ServicePrincipal'
     roleDefinitionId: subscriptionResourceId('Microsoft.Authorization/roleDefinitions', roles.searchIndexDataReader)
   }

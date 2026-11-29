@@ -146,6 +146,7 @@ module web 'modules/web.bicep' = {
     appInsightsConnectionString: monitoring.outputs.appInsightsConnectionString
     foundryProjectEndpoint: foundry.outputs.projectEndpoint
     agentName: agentName
+    searchEndpoint: search.outputs.endpoint
     webAppExists: webAppExists
   }
 }

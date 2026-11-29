@@ -21,6 +21,9 @@ param foundryProjectEndpoint string
 @description('Name of the agent that the web app calls.')
 param agentName string
 
+@description('Endpoint of Foundry IQ (Azure AI Search). The Graph tab reads the entity graph from it.')
+param searchEndpoint string
+
 @description('True when the container app already exists, so provisioning keeps its current image.')
 param webAppExists bool = false
 
@@ -91,6 +94,10 @@ module web 'br/public:avm/ptn/azd/container-app-upsert:0.4.0' = {
       {
         name: 'AGENT_NAME'
         value: agentName
+      }
+      {
+        name: 'AZURE_SEARCH_ENDPOINT'
+        value: searchEndpoint
       }
       {
         // Tells the Azure SDK which user-assigned identity to use inside the container.

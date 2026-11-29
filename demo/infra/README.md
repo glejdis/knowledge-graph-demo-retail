@@ -23,7 +23,7 @@ Modules run in the order above; each one receives only what it needs, and `main.
 | `storage` | Storage account (no shared keys, no public blob access, soft delete on, versioning off), container `knowledge`, optional exception tag (`STORAGE_EXCEPTION_TAG`, empty by default) | AVM `res/storage/storage-account` 0.33.3 |
 | `search` | Search service with system-assigned identity, semantic ranker, knowledge retrieval plan | Raw resource (preview properties) |
 | `foundry` | `AIServices` account, project, `gpt-6-luna` and `text-embedding-3-large` deployments, `RemoteTool` connection to the knowledge base MCP endpoint | Raw resources (preview surface) |
-| `web` | User-assigned identity, Container Apps environment, Container Registry (Basic), container app on port 8000 (0.5 vCPU, 1 GiB, 1 to 2 replicas) | AVM `res/managed-identity/user-assigned-identity` 0.6.0, `ptn/azd/container-apps-stack` 0.4.0, `ptn/azd/container-app-upsert` 0.4.0 |
+| `web` | User-assigned identity, Container Apps environment, Container Registry (Basic), container app on port 8000 (0.5 vCPU, 1 GiB, 1 to 2 replicas) that knows the project endpoint, the agent name and the search endpoint | AVM `res/managed-identity/user-assigned-identity` 0.6.0, `ptn/azd/container-apps-stack` 0.4.0, `ptn/azd/container-app-upsert` 0.4.0 |
 | `rbac` | Role assignments (table below) | Raw resources |
 
 API versions: Search `2026-09-01-preview`, Foundry account, project and deployments `2025-04-01-preview`, project connection `2025-10-01-preview`. The Search data-plane calls in the bootstrap job use `2026-11-01-preview`.
@@ -41,6 +41,7 @@ All service-to-service access uses managed identities and Microsoft Entra ID; no
 | Foundry IQ (Search) identity | Cognitive Services User | Foundry account | Content Understanding and model access |
 | Foundry project identity | Search Index Data Reader | Search service | The agent's MCP connection queries the knowledge base |
 | Web app identity | Foundry User | Foundry account | Invokes the agent |
+| Web app identity | Search Index Data Reader | Search service | The Graph tab reads the entity graph. Read-only: the app is public, so its identity can change nothing |
 | Person who runs azd | Storage Blob Data Contributor | Storage account | The bootstrap job uploads the documents |
 | Person who runs azd | Search Service Contributor, Search Index Data Contributor, Search Index Data Reader | Search service | The bootstrap job creates knowledge sources and the knowledge base |
 | Person who runs azd | Foundry User, Foundry Project Manager | Foundry account | The bootstrap job creates the agent; local runs of the app |
