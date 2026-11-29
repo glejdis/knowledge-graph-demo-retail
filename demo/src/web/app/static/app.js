@@ -15,8 +15,8 @@ let busy = false;
 
 // --- Rendering ---------------------------------------------------------------------------------------------
 
-// Tokens inside a line: **bold**, [file.md] citations and 【0:1†file.md】 markers that Foundry can add.
-const INLINE = /(\*\*[^*]+\*\*|\[[^\]\n]+\.md\]|【[^】\n]+】)/g;
+// Tokens inside a line: **bold** and [file.md] citations (the server has already turned the service's markers into these).
+const INLINE = /(\*\*[^*]+\*\*|\[[^\]\n]+\.md\])/g;
 
 function appendInline(parent, text) {
   for (const part of text.split(INLINE)) {
@@ -27,8 +27,6 @@ function appendInline(parent, text) {
       parent.append(strong);
     } else if (part.startsWith("[") && part.endsWith("]")) {
       parent.append(citation(part.slice(1, -1)));
-    } else if (part.startsWith("【")) {
-      parent.append(citation(part.slice(1, -1).split("†").pop()));
     } else {
       parent.append(part);
     }
@@ -44,15 +42,21 @@ function citation(name) {
   return button;
 }
 
-// Minimal Markdown: paragraphs, "-" / "*" bullet lists and "1." numbered lists.
+// Minimal Markdown: headings, paragraphs, "-" / "*" bullet lists and "1." numbered lists.
 function renderAnswer(text) {
   const fragment = document.createDocumentFragment();
   let list = null;
   for (const raw of text.split("\n")) {
     const line = raw.trim();
+    const heading = line.match(/^#{1,6}\s+(.*)/);
     const bullet = line.match(/^[-*]\s+(.*)/);
     const numbered = line.match(/^\d+[.)]\s+(.*)/);
-    if (bullet || numbered) {
+    if (heading) {
+      list = null;
+      const title = document.createElement("h4");
+      appendInline(title, heading[1]);
+      fragment.append(title);
+    } else if (bullet || numbered) {
       const tag = bullet ? "ul" : "ol";
       if (!list || list.tagName.toLowerCase() !== tag) {
         list = document.createElement(tag);
