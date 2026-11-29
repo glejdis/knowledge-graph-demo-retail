@@ -5,8 +5,9 @@ from __future__ import annotations
 import logging
 import os
 from pathlib import Path
+from typing import Any
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Response
 from fastapi.staticfiles import StaticFiles
 
 from .agent_client import AgentClient, AgentReply, FoundryAgentClient, build_credential
@@ -20,6 +21,16 @@ log = logging.getLogger("app")
 
 STATIC_DIR = Path(__file__).parent / "static"
 AUTHORIZATION_STATUS_CODES = (401, 403)
+
+
+class RevalidatedStaticFiles(StaticFiles):
+    """Static files that the browser checks with the server on every load. An unchanged file costs a 304 reply, and a
+    new deployment shows at once instead of after the browser's own guess of how long its copy stays fresh."""
+
+    def file_response(self, *args: Any, **kwargs: Any) -> Response:
+        response = super().file_response(*args, **kwargs)
+        response.headers["Cache-Control"] = "no-cache"
+        return response
 
 
 def explain_failure(error: Exception) -> str:
@@ -121,7 +132,7 @@ def create_app(
             offline=settings.offline,
         )
 
-    app.mount("/", StaticFiles(directory=STATIC_DIR, html=True), name="static")
+    app.mount("/", RevalidatedStaticFiles(directory=STATIC_DIR, html=True), name="static")
     return app
 
 

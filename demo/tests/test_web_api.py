@@ -102,3 +102,14 @@ def test_health_and_ui_are_served() -> None:
     assert client.get("/healthz").json() == {"status": "ok"}
     assert "Store Product Incident Assistant" in client.get("/").text
     assert client.get("/app.js").status_code == 200
+
+
+def test_browsers_check_the_static_files_again_on_every_load() -> None:
+    """Otherwise a browser keeps its copy of the script for a while and shows the old app after a deployment."""
+    client = client_for(FakeAgent())
+
+    for path in ("/", "/app.js", "/graph.js", "/styles.css"):
+        assert client.get(path).headers["cache-control"] == "no-cache"
+
+    etag = client.get("/app.js").headers["etag"]
+    assert client.get("/app.js", headers={"if-none-match": etag}).status_code == 304  # unchanged: a cheap reply
