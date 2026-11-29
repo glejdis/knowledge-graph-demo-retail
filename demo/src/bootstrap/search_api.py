@@ -1,4 +1,4 @@
-"""A thin REST client for the Foundry IQ (Azure AI Search) APIs that the bootstrap job and the graph explorer use."""
+"""A thin REST client for the Foundry IQ (Azure AI Search) knowledge APIs that the bootstrap job needs."""
 
 from __future__ import annotations
 
@@ -10,7 +10,6 @@ from azure.core.credentials import TokenCredential
 API_VERSION = "2026-11-01-preview"
 SEARCH_SCOPE = "https://search.azure.com/.default"
 REQUEST_TIMEOUT_SECONDS = 120
-MAX_DOCUMENTS_PER_REQUEST = 1000  # the most that one search request can return
 
 
 class SearchApiError(RuntimeError):
@@ -64,16 +63,7 @@ class SearchAdminClient:
         }
         return self._request("POST", f"/knowledgebases('{knowledge_base}')/retrieve", json=body) or {}
 
-    # --- indexes and graph queries (read-only) -----------------------------------------------------------------
-
-    def search_index(
-        self, index: str, *, select: str | None = None, top: int = MAX_DOCUMENTS_PER_REQUEST
-    ) -> dict[str, Any]:
-        """Return up to `top` documents of an index. `@odata.count` in the result is the total in the index."""
-        body: dict[str, Any] = {"search": "*", "count": True, "top": top}
-        if select:
-            body["select"] = select
-        return self._request("POST", f"/indexes('{index}')/docs/search.post.search", json=body) or {}
+    # --- graph queries (read-only) -----------------------------------------------------------------------------
 
     def query_graph(self, index: str, gql: str) -> dict[str, Any]:
         """Run a GQL query against a managed graph index. The rows are in `value`."""

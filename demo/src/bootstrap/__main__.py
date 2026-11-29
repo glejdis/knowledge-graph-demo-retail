@@ -2,6 +2,7 @@
 
     python -m bootstrap                 # provision: documents, knowledge sources, knowledge base, agent
     python -m bootstrap evaluate        # ask the deployed agent the evaluation questions
+    python -m bootstrap gql "MATCH ..." # run a GQL query against the entity graph
     python -m bootstrap reset           # delete the knowledge base and knowledge sources (to start over)
 
 azd runs `provision` after `azd provision` (see hooks/postprovision.*). Both commands are safe to repeat.
@@ -18,7 +19,7 @@ from collections.abc import Sequence
 from azure.core.credentials import TokenCredential
 from azure.identity import DefaultAzureCredential
 
-from . import agent, documents, evaluate, knowledge, verify
+from . import agent, documents, evaluate, graph_query, knowledge, verify
 from .local_env import write_web_env
 from .retry import AuthorizationTimeout
 from .search_api import SearchAdminClient, SearchApiError
@@ -44,6 +45,9 @@ def build_parser() -> argparse.ArgumentParser:
     commands.add_parser(
         "reset", help="delete the knowledge base and the knowledge sources; the documents stay in Blob Storage"
     )
+
+    query = commands.add_parser("gql", help="run a GQL query against the entity graph and print the rows")
+    query.add_argument("query", help='for example "MATCH (d:Delivery) RETURN d.name AS delivery"')
     return parser
 
 
@@ -140,11 +144,15 @@ def main(argv: Sequence[str] | None = None) -> int:
         if args.command == "reset":
             run_reset(settings, credential)
             return 0
+        if args.command == "gql":
+            graph_query.run_gql(SearchAdminClient(settings.search_endpoint, credential), settings, args.query)
+            return 0
         provision(settings, credential, args)
     except (
         SettingsError,
         SearchApiError,
         AuthorizationTimeout,
+        graph_query.GraphNotReady,
         knowledge.IngestionError,
         verify.VerificationError,
     ) as error:
