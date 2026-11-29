@@ -1,0 +1,19 @@
+{
+  "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentParameters.json#",
+  "contentVersion": "1.0.0.0",
+  "parameters": {
+    "environmentName": { "value": "${AZURE_ENV_NAME}" },
+    "location": { "value": "${AZURE_LOCATION}" },
+    "searchLocation": { "value": "${AZURE_SEARCH_LOCATION=westcentralus}" },
+    "principalId": { "value": "${AZURE_PRINCIPAL_ID}" },
+    "chatModelName": { "value": "${CHAT_MODEL_NAME=gpt-6-luna}" },
+    "chatModelVersion": { "value": "${CHAT_MODEL_VERSION=2026-09-22}" },
+    "chatModelCapacity": { "value": "${CHAT_MODEL_CAPACITY=200}" },
+    "embeddingModelCapacity": { "value": "${EMBEDDING_MODEL_CAPACITY=30}" },
+    "searchSkuName": { "value": "${AZURE_SEARCH_SKU=serverless}" },
+    "knowledgeRetrievalPlan": { "value": "${KNOWLEDGE_RETRIEVAL_PLAN=standard}" },
+    "disableLocalAuth": { "value": "${DISABLE_LOCAL_AUTH=true}" },
+    "webAppExists": { "value": "${SERVICE_WEB_RESOURCE_EXISTS=false}" },
+    "webMinReplicas": { "value": "${WEB_MIN_REPLICAS=0}" }
+  }
+}

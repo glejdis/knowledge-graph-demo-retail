@@ -1,0 +1,32 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/Azure/azure-dev/main/schemas/v1.0/azure.yaml.json
+#
+# azd project for the demo. Run every azd command from this folder (demo/), not from the repository root:
+# the root azure.yaml belongs to the forked lab.
+name: knowledge-graph-demo-retail
+metadata:
+  template: knowledge-graph-demo-retail
+
+infra:
+  provider: bicep
+  path: infra
+
+services:
+  web:
+    project: ./src/web
+    language: python
+    host: containerapp
+    docker:
+      # Build the image in Azure Container Registry, so no local Docker is needed.
+      remoteBuild: true
+
+hooks:
+  # After the infrastructure exists: upload the documents, create the knowledge sources, the knowledge base and the agent.
+  postprovision:
+    posix:
+      shell: sh
+      run: hooks/postprovision.sh
+      interactive: true
+    windows:
+      shell: pwsh
+      run: hooks/postprovision.ps1
+      interactive: true
