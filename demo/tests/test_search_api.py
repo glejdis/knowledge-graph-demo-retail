@@ -1,0 +1,86 @@
+from __future__ import annotations
+
+from types import SimpleNamespace
+from typing import Any
+
+import pytest
+
+from bootstrap.search_api import API_VERSION, SEARCH_SCOPE, SearchAdminClient, SearchApiError
+
+
+class FakeCredential:
+    def __init__(self) -> None:
+        self.scopes: list[str] = []
+
+    def get_token(self, scope: str) -> SimpleNamespace:
+        self.scopes.append(scope)
+        return SimpleNamespace(token="token-123")
+
+
+class FakeResponse:
+    def __init__(self, status_code: int = 200, body: dict[str, Any] | None = None, text: str = "") -> None:
+        self.status_code = status_code
+        self._body = body
+        self.text = text or ("" if body is None else "{}")
+        self.content = b"x" if body is not None else b""
+        self.ok = status_code < 400
+
+    def json(self) -> dict[str, Any]:
+        if self._body is None:
+            raise ValueError("no json")
+        return self._body
+
+
+class FakeSession:
+    def __init__(self, response: FakeResponse) -> None:
+        self.response = response
+        self.requests: list[dict[str, Any]] = []
+
+    def request(self, method: str, url: str, **kwargs: Any) -> FakeResponse:
+        self.requests.append({"method": method, "url": url, **kwargs})
+        return self.response
+
+
+def client_with(response: FakeResponse) -> tuple[SearchAdminClient, FakeSession, FakeCredential]:
+    session, credential = FakeSession(response), FakeCredential()
+    return SearchAdminClient("https://srch.search.windows.net/", credential, session), session, credential  # type: ignore[arg-type]
+
+
+def test_sends_a_bearer_token_and_the_preview_api_version() -> None:
+    client, session, credential = client_with(FakeResponse(body={"name": "incident-kb"}))
+
+    client.put_knowledge_base({"name": "incident-kb"})
+
+    request = session.requests[0]
+    assert request["method"] == "PUT"
+    assert request["url"] == "https://srch.search.windows.net/knowledgebases('incident-kb')"
+    assert request["params"] == {"api-version": API_VERSION}
+    assert request["headers"] == {"Authorization": "Bearer token-123"}
+    assert credential.scopes == [SEARCH_SCOPE]
+
+
+def test_missing_objects_return_none_when_allowed() -> None:
+    client, _, _ = client_with(FakeResponse(status_code=404, body={"error": {"message": "not found"}}))
+
+    assert client.get_knowledge_base("incident-kb") is None
+
+
+def test_errors_carry_the_status_and_the_service_message() -> None:
+    client, _, _ = client_with(FakeResponse(status_code=403, body={"error": {"message": "no role"}}))
+
+    with pytest.raises(SearchApiError) as error:
+        client.get_knowledge_source_status("incident-docs")
+
+    assert error.value.status_code == 403
+    assert "no role" in str(error.value)
+
+
+def test_retrieve_asks_for_activity_and_posts_the_question() -> None:
+    client, session, _ = client_with(FakeResponse(body={"response": []}))
+
+    client.retrieve("incident-kb", "What happened?")
+
+    request = session.requests[0]
+    assert request["url"].endswith("/knowledgebases('incident-kb')/retrieve")
+    assert request["json"]["messages"][0]["content"][0] == {"type": "text", "text": "What happened?"}
+    assert request["json"]["includeActivity"] is True
