@@ -1,0 +1,107 @@
+{
+  "@context": {
+    "owl": "http://www.w3.org/2002/07/owl#",
+    "rdfs": "http://www.w3.org/2000/01/rdf-schema#",
+    "ex": "https://schema.search.azure.com/entities#"
+  },
+  "@graph": [
+    {
+      "@id": "ex:Product",
+      "@type": "owl:Class",
+      "rdfs:comment": "A sellable article, identified by its name and article number such as ART-100245."
+    },
+    {
+      "@id": "ex:Batch",
+      "@type": "owl:Class",
+      "rdfs:comment": "A production lot of a product, identified by a lot code such as LOT-26-1103-B."
+    },
+    {
+      "@id": "ex:Delivery",
+      "@type": "owl:Class",
+      "rdfs:comment": "A delivery of goods from the distribution center to one store, identified by a delivery number such as DL-26-11-4413."
+    },
+    {
+      "@id": "ex:Tour",
+      "@type": "owl:Class",
+      "rdfs:comment": "A delivery tour: one vehicle with one refrigeration unit on one day serving several stores, identified by a tour number such as T-1117-03."
+    },
+    {
+      "@id": "ex:Store",
+      "@type": "owl:Class",
+      "rdfs:comment": "A retail store, identified by a store ID such as ST-KI-003 and its name."
+    },
+    {
+      "@id": "ex:Complaint",
+      "@type": "owl:Class",
+      "rdfs:comment": "A customer complaint record, identified by a complaint number such as CMP-26-0486."
+    },
+    {
+      "@id": "ex:TemperatureEvent",
+      "@type": "owl:Class",
+      "rdfs:comment": "A recorded period in which a transport temperature left its allowed range, identified by an incident number such as INC-26-1117-RF22."
+    },
+    {
+      "@id": "ex:batchOfProduct",
+      "@type": "owl:ObjectProperty",
+      "rdfs:domain": { "@id": "ex:Batch" },
+      "rdfs:range": { "@id": "ex:Product" },
+      "rdfs:comment": "The product that a batch is a lot of."
+    },
+    {
+      "@id": "ex:containsBatch",
+      "@type": "owl:ObjectProperty",
+      "rdfs:domain": { "@id": "ex:Delivery" },
+      "rdfs:range": { "@id": "ex:Batch" },
+      "rdfs:comment": "A batch that is part of a delivery."
+    },
+    {
+      "@id": "ex:deliveredTo",
+      "@type": "owl:ObjectProperty",
+      "rdfs:domain": { "@id": "ex:Delivery" },
+      "rdfs:range": { "@id": "ex:Store" },
+      "rdfs:comment": "The store that received a delivery."
+    },
+    {
+      "@id": "ex:partOfTour",
+      "@type": "owl:ObjectProperty",
+      "rdfs:domain": { "@id": "ex:Delivery" },
+      "rdfs:range": { "@id": "ex:Tour" },
+      "rdfs:comment": "The tour on which a delivery was transported."
+    },
+    {
+      "@id": "ex:exposedTo",
+      "@type": "owl:ObjectProperty",
+      "rdfs:domain": { "@id": "ex:Delivery" },
+      "rdfs:range": { "@id": "ex:TemperatureEvent" },
+      "rdfs:comment": "A temperature event that happened while the delivery was on board."
+    },
+    {
+      "@id": "ex:occurredOnTour",
+      "@type": "owl:ObjectProperty",
+      "rdfs:domain": { "@id": "ex:TemperatureEvent" },
+      "rdfs:range": { "@id": "ex:Tour" },
+      "rdfs:comment": "The tour during which a temperature event happened."
+    },
+    {
+      "@id": "ex:aboutDelivery",
+      "@type": "owl:ObjectProperty",
+      "rdfs:domain": { "@id": "ex:Complaint" },
+      "rdfs:range": { "@id": "ex:Delivery" },
+      "rdfs:comment": "The delivery that a complaint was traced to."
+    },
+    {
+      "@id": "ex:reportedAtStore",
+      "@type": "owl:ObjectProperty",
+      "rdfs:domain": { "@id": "ex:Complaint" },
+      "rdfs:range": { "@id": "ex:Store" },
+      "rdfs:comment": "The store where a complaint was received."
+    },
+    {
+      "@id": "ex:concernsBatch",
+      "@type": "owl:ObjectProperty",
+      "rdfs:domain": { "@id": "ex:Complaint" },
+      "rdfs:range": { "@id": "ex:Batch" },
+      "rdfs:comment": "The batch that a complaint is about."
+    }
+  ]
+}
