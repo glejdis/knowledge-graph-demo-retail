@@ -85,6 +85,29 @@ def test_deleting_something_that_is_already_gone_is_not_an_error() -> None:
     assert request["url"].endswith("/knowledgesources('incident-graph')")
 
 
+def test_search_index_asks_for_a_count_and_only_the_selected_fields() -> None:
+    client, session, _ = client_with(FakeResponse(body={"@odata.count": 1, "value": [{"uid": "c1"}]}))
+
+    result = client.search_index("incident-graph-index", select="uid,snippet")
+
+    request = session.requests[0]
+    assert request["method"] == "POST"
+    assert request["url"].endswith("/indexes('incident-graph-index')/docs/search.post.search")
+    assert request["json"] == {"search": "*", "count": True, "top": 1000, "select": "uid,snippet"}
+    assert result["value"] == [{"uid": "c1"}]
+
+
+def test_query_graph_posts_the_gql_to_the_graph_index() -> None:
+    client, session, _ = client_with(FakeResponse(body={"value": [{"delivery": "DL-26-11-4413"}]}))
+
+    result = client.query_graph("incident-graph-graph-index", "MATCH (d:Delivery) RETURN d.name AS delivery")
+
+    request = session.requests[0]
+    assert request["url"].endswith("/indexes('incident-graph-graph-index')/docs/search.graph")
+    assert request["json"] == {"gql": "MATCH (d:Delivery) RETURN d.name AS delivery"}
+    assert result["value"] == [{"delivery": "DL-26-11-4413"}]
+
+
 def test_retrieve_asks_for_activity_and_posts_the_question() -> None:
     client, session, _ = client_with(FakeResponse(body={"response": []}))
 
