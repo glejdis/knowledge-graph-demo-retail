@@ -75,6 +75,16 @@ def test_errors_carry_the_status_and_the_service_message() -> None:
     assert "no role" in str(error.value)
 
 
+def test_deleting_something_that_is_already_gone_is_not_an_error() -> None:
+    client, session, _ = client_with(FakeResponse(status_code=404, body={"error": {"message": "not found"}}))
+
+    client.delete_knowledge_source("incident-graph")
+
+    request = session.requests[0]
+    assert request["method"] == "DELETE"
+    assert request["url"].endswith("/knowledgesources('incident-graph')")
+
+
 def test_retrieve_asks_for_activity_and_posts_the_question() -> None:
     client, session, _ = client_with(FakeResponse(body={"response": []}))
 

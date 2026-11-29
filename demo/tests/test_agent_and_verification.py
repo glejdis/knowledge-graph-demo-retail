@@ -62,6 +62,19 @@ def test_answers_match_expected_terms_regardless_of_case_and_minus_sign() -> Non
     assert evaluate.missing_terms(answer, ["RF-22"]) == ["RF-22"]
 
 
+def test_a_term_with_alternatives_is_met_by_any_of_them() -> None:
+    answer = "The same lot on tour T-1117-05 was fine."
+
+    assert evaluate.missing_terms(answer, ["Bremen|T-1117-05"]) == []
+    assert evaluate.missing_terms(answer, ["Bremen|DL-26-11-4420"]) == ["Bremen|DL-26-11-4420"]
+
+
+def test_citation_markers_are_removed_from_the_answer_text() -> None:
+    answer = "Peak -5.8 °C [logger-report-RF22-2026-11-17.md]\u30105:12\u2020source\u3011."
+
+    assert evaluate.strip_markers(answer) == "Peak -5.8 °C [logger-report-RF22-2026-11-17.md]."
+
+
 def test_evaluation_questions_are_well_formed() -> None:
     questions = evaluate.load_questions()
 

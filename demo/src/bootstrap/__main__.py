@@ -2,6 +2,7 @@
 
     python -m bootstrap                 # provision: documents, knowledge sources, knowledge base, agent
     python -m bootstrap evaluate        # ask the deployed agent the evaluation questions
+    python -m bootstrap reset           # delete the knowledge base and knowledge sources (to start over)
 
 azd runs `provision` after `azd provision` (see hooks/postprovision.*). Both commands are safe to repeat.
 """
@@ -19,6 +20,7 @@ from azure.identity import DefaultAzureCredential
 
 from . import agent, documents, evaluate, knowledge, verify
 from .local_env import write_web_env
+from .retry import AuthorizationTimeout
 from .search_api import SearchAdminClient, SearchApiError
 from .settings import DOCUMENTS_DIR, ONTOLOGY_FILE, Settings, SettingsError
 
@@ -38,6 +40,10 @@ def build_parser() -> argparse.ArgumentParser:
 
     check = commands.add_parser("evaluate", help="ask the deployed agent the evaluation questions")
     check.add_argument("--question", action="append", metavar="ID", help="only this question, for example Q1")
+
+    commands.add_parser(
+        "reset", help="delete the knowledge base and the knowledge sources; the documents stay in Blob Storage"
+    )
     return parser
 
 
@@ -103,6 +109,12 @@ def run_evaluation(settings: Settings, credential: TokenCredential, args: argpar
     return 1 if failed else 0
 
 
+def run_reset(settings: Settings, credential: TokenCredential) -> None:
+    log.info("Deleting the knowledge base and the knowledge sources")
+    knowledge.delete_knowledge(SearchAdminClient(settings.search_endpoint, credential), settings)
+    log.info("Done. Run the job again to create them from the current files.")
+
+
 def parse_args(argv: Sequence[str] | None) -> argparse.Namespace:
     """Parse the command line; `provision` is the default command, so options may follow the module name directly."""
     arguments = list(sys.argv[1:] if argv is None else argv)
@@ -112,8 +124,12 @@ def parse_args(argv: Sequence[str] | None) -> argparse.Namespace:
 
 
 def main(argv: Sequence[str] | None = None) -> int:
+    # Answers contain characters (minus signs, arrows) that a Windows console code page cannot print.
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(errors="replace")
     logging.basicConfig(level=logging.INFO, format="%(message)s", stream=sys.stdout)
-    logging.getLogger("azure").setLevel(logging.WARNING)
+    for noisy in ("azure", "httpx", "httpx2"):  # the HTTP clients log every request at INFO
+        logging.getLogger(noisy).setLevel(logging.WARNING)
 
     args = parse_args(argv)
     try:
@@ -121,8 +137,17 @@ def main(argv: Sequence[str] | None = None) -> int:
         credential = DefaultAzureCredential()
         if args.command == "evaluate":
             return run_evaluation(settings, credential, args)
+        if args.command == "reset":
+            run_reset(settings, credential)
+            return 0
         provision(settings, credential, args)
-    except (SettingsError, SearchApiError, knowledge.IngestionError, verify.VerificationError) as error:
+    except (
+        SettingsError,
+        SearchApiError,
+        AuthorizationTimeout,
+        knowledge.IngestionError,
+        verify.VerificationError,
+    ) as error:
         log.error("\nERROR: %s", error)
         return 1
     return 0

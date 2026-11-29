@@ -42,13 +42,18 @@ def _azure_openai_model(settings: Settings, deployment: str, model: str) -> dict
     }
 
 
-def _ingestion_parameters(settings: Settings) -> dict[str, Any]:
+def _ingestion_parameters(settings: Settings, *, extract_graph: bool) -> dict[str, Any]:
     parameters: dict[str, Any] = {
         "contentExtractionMode": settings.content_extraction_mode,
-        "disableImageVerbalization": True,
-        "chatCompletionModel": _azure_openai_model(settings, settings.chat_deployment, settings.chat_model),
         "embeddingModel": _azure_openai_model(settings, settings.embedding_deployment, settings.embedding_model),
     }
+    if extract_graph:
+        # Entity extraction runs on the ingestion chat model. The service rejects a chat model together with
+        # disableImageVerbalization, so the graph source leaves image descriptions on (the demo files have no images).
+        parameters["chatCompletionModel"] = _azure_openai_model(settings, settings.chat_deployment, settings.chat_model)
+    else:
+        # The documents contain no images, so no chat model is needed and image descriptions stay off.
+        parameters["disableImageVerbalization"] = True
     if settings.content_extraction_mode == "standard":
         # Content Understanding reads PDFs and scans through the Foundry resource.
         parameters["aiServices"] = {"uri": settings.foundry_endpoint}
@@ -68,7 +73,7 @@ def docs_source_definition(settings: Settings) -> dict[str, Any]:
             "connectionString": f"ResourceId={settings.storage_account_id}",
             "containerName": settings.storage_container,
             "isADLSGen2": False,
-            "ingestionParameters": _ingestion_parameters(settings),
+            "ingestionParameters": _ingestion_parameters(settings, extract_graph=False),
         },
     }
 
@@ -83,7 +88,7 @@ def graph_source_definition(settings: Settings, ontology: dict[str, Any]) -> dic
         "azureBlobParameters": {
             "connectionString": f"ResourceId={settings.storage_account_id}",
             "containerName": settings.storage_container,
-            "ingestionParameters": _ingestion_parameters(settings),
+            "ingestionParameters": _ingestion_parameters(settings, extract_graph=True),
             "graphExtraction": {
                 "graphName": GRAPH_NAME,
                 "pageDegreeOfParallelism": 2,
@@ -146,13 +151,13 @@ def wait_for_ingestion(
         if last.get("endTime") and not running:
             return IngestionResult(
                 name=name,
-                processed=int(last.get("itemUpdatesProcessed") or 0),
+                processed=int(last.get("itemsUpdatesProcessed") or 0),
                 failed=int(last.get("itemsUpdatesFailed") or 0),
                 errors=[_describe_ingestion_error(e) for e in (last.get("errors") or [])[:3]],
             )
         if clock() >= deadline:
             raise IngestionError(f"Knowledge source '{name}' did not finish ingesting within {int(timeout)} seconds.")
-        processed = running.get("itemUpdatesProcessed", 0)
+        processed = running.get("itemsUpdatesProcessed", 0)
         log.info("  %s: ingesting (%s items processed so far)", name, processed)
         sleep(interval)
 
@@ -185,3 +190,13 @@ def try_create_graph_source(client: SearchAdminClient, definition: dict[str, Any
         log.warning("  entity graph skipped, continuing with documents only: %s", error)
         return False
     return True
+
+
+def delete_knowledge(client: SearchAdminClient, settings: Settings) -> None:
+    """Delete the knowledge base, then the knowledge sources it uses (each source also removes the index, indexer
+    and graph it generated). The uploaded documents stay in Blob Storage, so the next run can start from scratch."""
+    client.delete_knowledge_base(settings.knowledge_base_name)
+    log.info("  deleted knowledge base '%s'", settings.knowledge_base_name)
+    for name in (settings.graph_source_name, settings.docs_source_name):
+        client.delete_knowledge_source(name)
+        log.info("  deleted knowledge source '%s'", name)

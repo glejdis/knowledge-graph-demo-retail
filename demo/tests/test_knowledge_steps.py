@@ -27,6 +27,9 @@ class FakeSearch:
     def delete_knowledge_base(self, name: str) -> None:
         self.calls.append(("delete", name))
 
+    def delete_knowledge_source(self, name: str) -> None:
+        self.calls.append(("delete-source", name))
+
     def put_knowledge_base(self, definition: dict[str, Any]) -> dict[str, Any]:
         self.calls.append(("put", definition["name"]))
         return definition
@@ -48,20 +51,51 @@ def no_retry_delay(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(knowledge, "retry_on_authorization", lambda action, **_: action())
 
 
+# Status payloads as returned by a live service (API 2026-11-01-preview), trimmed to what matters.
+RUNNING_STATUS = {
+    "kind": "azureBlob",
+    "synchronizationStatus": "active",
+    "currentSynchronizationState": {
+        "startTime": "2026-11-29T12:08:49.44Z",
+        "endTime": None,
+        "itemsUpdatesProcessed": 5,
+        "itemsUpdatesFailed": 0,
+        "itemsSkipped": 0,
+        "errors": [],
+    },
+    "lastSynchronizationState": None,
+}
+FINISHED_STATUS = {
+    "kind": "azureBlob",
+    "synchronizationStatus": "active",
+    "currentSynchronizationState": None,
+    "lastSynchronizationState": {
+        "startTime": "2026-11-29T12:08:42.299Z",
+        "endTime": "2026-11-29T12:08:51.351Z",
+        "itemsUpdatesProcessed": 16,
+        "itemsUpdatesFailed": 0,
+        "itemsSkipped": 0,
+        "errors": [],
+    },
+}
+
+
 def test_wait_for_ingestion_returns_after_the_first_synchronization_ends() -> None:
-    finished = {
-        "lastSynchronizationState": {
-            "endTime": "2026-11-29T10:00:00Z",
-            "itemUpdatesProcessed": 16,
-            "itemsUpdatesFailed": 0,
-        },
-        "currentSynchronizationState": None,
-    }
-    search = FakeSearch([{}, {"currentSynchronizationState": {"itemUpdatesProcessed": 5}}, finished])
+    search = FakeSearch([{}, RUNNING_STATUS, FINISHED_STATUS])
 
     result = knowledge.wait_for_ingestion(search, "incident-docs", sleep=no_sleep)
 
     assert (result.processed, result.failed) == (16, 0)
+    assert search.statuses == []
+
+
+def test_wait_for_ingestion_keeps_waiting_while_a_synchronization_is_running() -> None:
+    """A finished earlier synchronization must not end the wait while a new one is in progress."""
+    still_running = {**FINISHED_STATUS, "currentSynchronizationState": RUNNING_STATUS["currentSynchronizationState"]}
+    search = FakeSearch([still_running, FINISHED_STATUS])
+
+    knowledge.wait_for_ingestion(search, "incident-docs", sleep=no_sleep)
+
     assert search.statuses == []
 
 
@@ -113,6 +147,18 @@ def test_knowledge_base_is_updated_in_place_when_sources_match(settings: Setting
     knowledge.ensure_knowledge_base(search, knowledge.knowledge_base_definition(settings, ["incident-docs"]))
 
     assert search.calls == [("put", "incident-kb")]
+
+
+def test_reset_deletes_the_knowledge_base_before_the_sources_it_uses(settings: Settings) -> None:
+    search = FakeSearch()
+
+    knowledge.delete_knowledge(search, settings)
+
+    assert search.calls == [
+        ("delete", "incident-kb"),
+        ("delete-source", "incident-graph"),
+        ("delete-source", "incident-docs"),
+    ]
 
 
 def test_graph_source_failure_falls_back_to_documents_only() -> None:

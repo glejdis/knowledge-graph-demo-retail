@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 
-from bootstrap.evaluate import load_questions
+from bootstrap.evaluate import load_questions, normalize
 from bootstrap.settings import DOCUMENTS_DIR
 
 DELIVERY_TO_STORE = {
@@ -65,6 +65,14 @@ def test_evaluation_evidence_points_at_existing_documents() -> None:
     for question in load_questions():
         for relative in question["evidence"]:
             assert (DOCUMENTS_DIR / relative).is_file(), relative
+
+
+def test_expected_terms_can_be_found_in_the_evidence_documents() -> None:
+    """A question must be answerable from the documents it names, so a typo cannot make it fail for good."""
+    for question in load_questions():
+        evidence = normalize("\n".join(read(relative) for relative in question["evidence"]))
+        for term in question["must_mention"]:
+            assert any(normalize(option) in evidence for option in term.split("|")), (question["id"], term)
 
 
 @pytest.mark.parametrize(("delivery", "store"), DELIVERY_TO_STORE.items())

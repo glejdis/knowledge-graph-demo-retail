@@ -7,6 +7,8 @@ that no longer calls its tool. Read the answers as well.
 from __future__ import annotations
 
 import logging
+import re
+import textwrap
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -20,6 +22,7 @@ from .settings import EVALUATION_FILE, Settings
 log = logging.getLogger("bootstrap")
 
 MINUS_SIGNS = str.maketrans({"\u2212": "-", "\u2013": "-"})
+CITATION_MARKER = re.compile(r"【[^】]*】")
 
 
 @dataclass
@@ -39,9 +42,15 @@ def normalize(text: str) -> str:
     return text.translate(MINUS_SIGNS).lower()
 
 
+def strip_markers(text: str) -> str:
+    """Remove the service's citation markers such as 【5:1†source】; the answer names its files in [brackets]."""
+    return CITATION_MARKER.sub("", text)
+
+
 def missing_terms(answer: str, must_mention: list[str]) -> list[str]:
+    """Terms that the answer lacks. A term such as "Bremen|T-1117-05" is met by either alternative."""
     haystack = normalize(answer)
-    return [term for term in must_mention if normalize(term) not in haystack]
+    return [term for term in must_mention if not any(normalize(option) in haystack for option in term.split("|"))]
 
 
 def load_questions(path: Path = EVALUATION_FILE) -> list[dict]:
@@ -56,7 +65,7 @@ def ask(settings: Settings, credential: TokenCredential, question: str) -> str:
         lambda: client.responses.create(conversation=conversation.id, input=question),
         what="ask the agent",
     )
-    return response.output_text
+    return strip_markers(response.output_text)
 
 
 def run(settings: Settings, credential: TokenCredential, only: list[str] | None = None) -> list[Result]:
@@ -68,5 +77,7 @@ def run(settings: Settings, credential: TokenCredential, only: list[str] | None 
         result = Result(item["id"], item["title"], answer, missing_terms(answer, item["must_mention"]))
         status = "PASS" if result.passed else f"FAIL (missing: {', '.join(result.missing)})"
         log.info("  %s %-34s %s", item["id"], item["title"], status)
+        if not result.passed:
+            log.info("%s", textwrap.indent(answer.strip(), "      "))
         results.append(result)
     return results

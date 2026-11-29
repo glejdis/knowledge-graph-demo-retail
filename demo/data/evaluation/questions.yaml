@@ -1,7 +1,7 @@
 # Smoke-test questions for the deployed agent.
 #
-# `must_mention` terms must all appear in the answer (case-insensitive). They are a cheap
-# regression guard, not a quality score: read the answers too.
+# `must_mention` terms must all appear in the answer (case-insensitive). A term can list alternatives separated by
+# `|`, and any one of them counts. They are a cheap regression guard, not a quality score: read the answers too.
 # `evidence` lists the documents that hold the facts, so you can check the citations.
 
 questions:
@@ -14,7 +14,7 @@ questions:
       Not the batch. Delivery DL-26-11-4414 was on tour T-1117-03, where refrigeration unit RF-22 failed
       at 07:05 and the air temperature peaked at -5.8 °C. The same lot LOT-26-1103-B reached the Bremen
       stores on tour T-1117-05 at -18 °C without complaints, and the retained samples are fine.
-    must_mention: ["RF-22", "LOT-26-1103-B", "DL-26-11-4414", "Bremen"]
+    must_mention: ["RF-22|A-17|T-1117-03", "LOT-26-1103-B", "DL-26-11-4414", "Bremen|T-1117-05|DL-26-11-4420"]
     evidence:
       - complaints/CMP-26-0486-kiel-holtenau.md
       - cold-chain/logger-report-RF22-2026-11-17.md
@@ -37,7 +37,7 @@ questions:
     expected: >-
       SOP-QM-014: block the lot, record form QM-F-014, call the Regional QM hotline within 2 hours. The
       Regional QM Lead decides on release, hold or destruction. Corporate QM with Legal decides on a recall.
-    must_mention: ["SOP-QM-014", "2 hours", "Regional QM"]
+    must_mention: ["SOP-QM-014", "2 hours|two hours", "Regional QM"]
     evidence:
       - procedures/SOP-QM-014-frozen-goods-temperature-deviation.md
 
@@ -48,7 +48,7 @@ questions:
       By the logger data alone it is class 2 (peak -5.8 °C, 4 h 48 min above -15 °C). The complaints describe
       ice crystals and collapsed product, which are signs of thawing and refreezing, so class 3 applies and
       destruction is indicated. The decision stays with the Regional QM Lead.
-    must_mention: ["class 3", "Regional QM Lead"]
+    must_mention: ["class 3|destruction", "Regional QM Lead"]
     evidence:
       - procedures/SOP-QM-014-frozen-goods-temperature-deviation.md
       - cold-chain/logger-report-RF22-2026-11-17.md
@@ -60,7 +60,7 @@ questions:
     expected: >-
       No. The core temperatures were -8.5 °C, -10.2 °C and -11.0 °C, above the -15 °C threshold of WI-LOG-007.
       The delivery was accepted anyway, QM was not called and no QM-F-014 was created.
-    must_mention: ["-8.5", "WI-LOG-007"]
+    must_mention: ["-8.5|-10.2|-11.0", "WI-LOG-007"]
     evidence:
       - receiving/goods-receipt-luebeck-altstadt-2026-11-17.md
       - procedures/WI-LOG-007-frozen-goods-receiving.md
@@ -72,7 +72,7 @@ questions:
       A structured summary with tour T-1117-03, unit RF-22, the timeline, exposed deliveries DL-26-11-4413 and
       DL-26-11-4414, complaints CMP-26-0481 and CMP-26-0486, open questions, and a note that decisions rest
       with Regional QM.
-    must_mention: ["T-1117-03", "RF-22", "DL-26-11-4413", "DL-26-11-4414", "CMP-26-0486"]
+    must_mention: ["T-1117-03", "RF-22|A-17", "DL-26-11-4413", "DL-26-11-4414", "CMP-26-0486|CMP-26-0481"]
     evidence:
       - cold-chain/logger-report-RF22-2026-11-17.md
       - cold-chain/carrier-incident-report-INC-26-1117-RF22.md

@@ -42,6 +42,9 @@ class SearchAdminClient:
     def get_knowledge_source_status(self, name: str) -> dict[str, Any]:
         return self._request("GET", f"/knowledgesources('{name}')/status") or {}
 
+    def delete_knowledge_source(self, name: str) -> None:
+        self._request("DELETE", f"/knowledgesources('{name}')", allow_missing=True)
+
     # --- knowledge bases ---------------------------------------------------------------------------------------
 
     def put_knowledge_base(self, definition: dict[str, Any]) -> dict[str, Any]:

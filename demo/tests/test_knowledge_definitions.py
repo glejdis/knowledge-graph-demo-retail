@@ -18,15 +18,30 @@ def test_docs_source_reads_the_container_with_the_search_identity(settings: Sett
 
 
 def test_models_use_the_deployment_names_and_the_foundry_endpoint(settings: Settings) -> None:
-    ingestion = knowledge.docs_source_definition(settings)["azureBlobParameters"]["ingestionParameters"]
+    ontology = json.loads(ONTOLOGY_FILE.read_text(encoding="utf-8"))
+    docs = knowledge.docs_source_definition(settings)["azureBlobParameters"]["ingestionParameters"]
+    graph = knowledge.graph_source_definition(settings, ontology)["azureBlobParameters"]["ingestionParameters"]
 
-    assert ingestion["chatCompletionModel"]["azureOpenAIParameters"] == {
+    assert graph["chatCompletionModel"]["azureOpenAIParameters"] == {
         "resourceUri": "https://aif-demo.cognitiveservices.azure.com/",
         "deploymentId": "gpt-6-luna",
         "modelName": "gpt-6-luna",
     }
-    assert ingestion["embeddingModel"]["azureOpenAIParameters"]["modelName"] == "text-embedding-3-large"
-    assert ingestion["contentExtractionMode"] == "minimal"
+    for ingestion in (docs, graph):
+        assert ingestion["embeddingModel"]["azureOpenAIParameters"]["modelName"] == "text-embedding-3-large"
+        assert ingestion["contentExtractionMode"] == "minimal"
+
+
+def test_only_the_graph_source_has_an_ingestion_chat_model(settings: Settings) -> None:
+    """The service rejects a chat model together with disableImageVerbalization (HTTP 400, seen on a live service)."""
+    ontology = json.loads(ONTOLOGY_FILE.read_text(encoding="utf-8"))
+    docs = knowledge.docs_source_definition(settings)["azureBlobParameters"]["ingestionParameters"]
+    graph = knowledge.graph_source_definition(settings, ontology)["azureBlobParameters"]["ingestionParameters"]
+
+    assert docs["disableImageVerbalization"] is True
+    assert "chatCompletionModel" not in docs
+    assert "chatCompletionModel" in graph
+    assert "disableImageVerbalization" not in graph
 
 
 def test_standard_extraction_adds_the_foundry_services_endpoint(settings: Settings) -> None:
