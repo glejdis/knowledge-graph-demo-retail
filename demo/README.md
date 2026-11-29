@@ -4,11 +4,11 @@ A store manager asks why customers complain about a frozen product. The agent fi
 
 Built on **Foundry IQ** (knowledge bases and entity graphs in Azure AI Search) and a **Microsoft Foundry** agent. All data is synthetic.
 
-![The chat app](docs/images/ui-offline-preview.png)
+![The chat app](docs/images/ui-live.png)
 
-*The chat app in offline preview mode. The answer is a fixed example; with the deployment, the agent writes it.*
+*The deployed app answering the scope question. The Evidence panel lists the entity-graph query result first, then the retrieved documents; the file-name chips in the answer jump to their sources.*
 
-> **Status: built and verified locally, not yet deployed.** The Bicep compiles and lints cleanly, the unit tests pass and the app runs end to end in offline mode. The first `azd up` is also the first live test of two preview features (the entity-graph knowledge source and the MCP project connection), which were implemented from the Microsoft Learn documentation. See [troubleshooting](docs/deployment.md#troubleshooting) if a step fails.
+> **Status: deployed and tested once** (Foundry, Storage and Container Apps in West US 3, Foundry IQ in West Central US). The Bicep, the bootstrap job and the web app ran end to end against a live subscription; the first run found and fixed several issues, most of them now covered by tests. Not tested: a second region, and a clean `azd up` in one command (each of its three phases was run on its own). The entity graph and the MCP project connection are preview features and can change. See [troubleshooting](docs/deployment.md#troubleshooting) if a step fails.
 
 ## The scenario
 
@@ -72,7 +72,7 @@ azd env set AZURE_LOCATION westus3
 azd up
 ```
 
-`azd up` does three things, in this order. Expect roughly 20 to 30 minutes in total, most of it provisioning and waiting for ingestion (an estimate; not yet measured).
+`azd up` does three things, in this order. In our test runs the infrastructure took about 4 minutes, the bootstrap job about 2.5 minutes (most of it ingestion) and the web deployment about 1.5 minutes. The first upload can wait a few more minutes while new role assignments take effect.
 
 1. **Provision** ([infra/](infra/README.md)): resource group, Storage, Foundry IQ, Foundry with two model deployments and a project, the Container Apps environment and the role assignments.
 2. **Bootstrap** (`src/bootstrap`, started by the `postprovision` hook): uploads the documents, creates the knowledge sources, waits for ingestion, creates the knowledge base, checks retrieval and creates the agent. ARM cannot express these objects, so a short Python job creates them through the service APIs.
@@ -93,7 +93,7 @@ The check looks for key facts in each answer (a cheap regression guard, not a qu
 
 ### Change the documents or the agent
 
-Edit files under `data/` or `src/bootstrap/prompts/`, then run `python hooks/run_bootstrap.py` (or `azd hooks run postprovision`). It is safe to repeat. The job waits only for the first ingestion; after you change documents, run the knowledge source's indexer from the Azure portal (Search service, Indexers) to ingest the changes immediately.
+Edit files under `data/` or `src/bootstrap/prompts/`, then run `python hooks/run_bootstrap.py` (or `azd hooks run postprovision`). It is safe to repeat. After you change documents, run the knowledge source's indexer from the Azure portal (Search service, Indexers) to ingest the changes immediately; otherwise Foundry IQ picks them up within a day. A changed ontology needs `python hooks/run_bootstrap.py reset` first, because the ontology of an existing graph cannot be changed. Details are in [docs/deployment.md](docs/deployment.md#changing-documents-the-ontology-or-the-agent).
 
 ### Clean up
 
@@ -133,16 +133,17 @@ Set values with `azd env set NAME value`. Defaults are in [infra/main.parameters
 | `CHAT_MODEL_NAME`, `CHAT_MODEL_VERSION`, `CHAT_MODEL_CAPACITY` | `gpt-6-luna`, `2026-09-22`, `200` | Chat model and its capacity in thousands of tokens per minute |
 | `EMBEDDING_MODEL_CAPACITY` | `30` | Embedding capacity in thousands of tokens per minute |
 | `AZURE_SEARCH_SKU` | `serverless` | Foundry IQ SKU; use `basic` if serverless is not offered in the region |
-| `WEB_MIN_REPLICAS` | `0` | `0` lets the web app scale to zero when idle |
 | `DISABLE_LOCAL_AUTH` | `true` | Keyless: only Microsoft Entra ID is accepted by Search and Foundry |
 | `ENABLE_ENTITY_GRAPH` | `true` | `false` skips the entity-graph source and uses documents only |
 | `CONTENT_EXTRACTION_MODE` | `minimal` | `standard` adds Content Understanding for PDFs and scans (extra cost) |
+| `STORAGE_EXCEPTION_TAG` | (empty) | A `name=value` tag for the storage account, only for tenants whose policy forces storage accounts private; see [Tenant policies](docs/deployment.md#tenant-policies) |
 
 ## Security and cost notes
 
 - **The web app has no sign-in.** Anyone with the URL can ask questions and spend model tokens. That is acceptable for a short demo with synthetic data; for anything longer, turn on Container Apps authentication with Microsoft Entra ID or restrict the ingress. Scale-out is capped at two replicas.
 - **Everything else is keyless.** Services call each other with managed identities, and every role assignment is listed in one file ([infra/modules/rbac.bicep](infra/modules/rbac.bicep)). The only secret is the Application Insights connection string, which is stored as a Container Apps secret.
-- **No fixed monthly cost except the container registry (Basic tier) and Log Analytics ingestion.** Models, Foundry IQ retrieval and ingestion are pay per use, and the web app scales to zero. Use the [Azure pricing calculator](https://azure.microsoft.com/pricing/calculator/) for an estimate, and run `azd down --purge` when you are done.
+- **The storage account is reachable over the internet, protected by identity.** Foundry IQ and the bootstrap job need to reach it. Shared keys and anonymous blob access are off. If your tenant forces storage accounts private, the job cannot upload; see [Tenant policies](docs/deployment.md#tenant-policies).
+- **Small fixed costs, the rest pay per use.** The web app keeps one small replica running (0.5 vCPU, 1 GiB), and the container registry (Basic tier) and Log Analytics ingestion cost a little too. Models, Foundry IQ retrieval and ingestion are pay per use. Use the [Azure pricing calculator](https://azure.microsoft.com/pricing/calculator/) for an estimate, and run `azd down --purge` when you are done.
 - **Preview features.** The entity graph and the MCP project connection are in preview and can change. If the service rejects the graph source, the job continues with documents only and says so in its log.
 
 ## Development

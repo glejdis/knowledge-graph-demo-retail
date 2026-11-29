@@ -39,7 +39,7 @@ To deploy it to your own Azure subscription, follow the [quick start in `demo/RE
 
 ## Status
 
-Built and checked locally: the Bicep compiles and lints cleanly, the unit tests pass and the chat app runs end to end in offline mode. **It has not been deployed yet.** The first `azd up` is also the first live test of two preview features (the entity-graph knowledge source and the MCP project connection), which were implemented from the Microsoft Learn documentation.
+Deployed and tested once against a live subscription: the Bicep, the bootstrap job and the chat app run end to end, and the agent answers the six evaluation questions with citations and entity-graph results. Not tested: another region, and a clean one-command `azd up`. The entity graph and the MCP project connection are preview features. Details are in [`demo/README.md`](../demo/README.md#quick-start).
 
 ## License
 

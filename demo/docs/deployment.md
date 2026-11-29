@@ -62,9 +62,9 @@ Every step of the job can be repeated. The knowledge base is deleted and recreat
 | `AZURE_SEARCH_SKU` | `serverless` | Use `basic` if serverless is not offered in the region |
 | `KNOWLEDGE_RETRIEVAL_PLAN` | `standard` | Foundry IQ retrieval plan (`free` or `standard`) |
 | `DISABLE_LOCAL_AUTH` | `true` | Keyless. Set `false` only if a preview feature needs API keys |
-| `WEB_MIN_REPLICAS` | `0` | `0` scales the web app to zero when idle (first request is slower) |
 | `ENABLE_ENTITY_GRAPH` | `true` | `false` skips the entity-graph source |
 | `CONTENT_EXTRACTION_MODE` | `minimal` | `standard` uses Content Understanding for layout-aware extraction (PDFs, scans). It adds cost, and is not needed for Markdown |
+| `STORAGE_EXCEPTION_TAG` | (empty) | A `name=value` tag for the storage account, for tenants that force storage accounts private. See [Tenant policies](#tenant-policies) before you use it |
 
 Set a value with `azd env set NAME value`, then run `azd provision` (infrastructure values) or `azd hooks run postprovision` (`ENABLE_ENTITY_GRAPH`, `CONTENT_EXTRACTION_MODE`).
 
@@ -72,11 +72,35 @@ Set a value with `azd env set NAME value`, then run `azd provision` (infrastruct
 
 Run `python hooks/run_bootstrap.py` (or `azd hooks run postprovision`) after you edit:
 
-- `data/documents/**`: the job uploads the changes. The knowledge source's generated indexer ingests them when it next runs; to refresh immediately, run the indexer from the Azure portal (Search service, Indexers). The job's wait step only covers the first ingestion.
-- `data/ontology/incident-ontology.jsonld`: the job sends the new ontology to the graph source. Whether the service re-extracts an existing graph after an ontology change is up to the preview; if the graph does not change, delete the `incident-graph` knowledge source and the `incident-kb` knowledge base in the Azure portal and run the job again.
+- `data/documents/**`: the job uploads the changes. Foundry IQ checks the container for changes once a day by default, so to ingest them now run the knowledge source's indexer from the Azure portal (Search service, Indexers). The job's wait step only covers the first ingestion.
+- `data/ontology/incident-ontology.jsonld`: **the ontology of an existing graph cannot be changed** (that would need a reprocessing cache configured when the source is created, which this demo does not use). To apply a new ontology, run `python hooks/run_bootstrap.py reset` and then the job again. Reset deletes the knowledge base, the two knowledge sources and everything they generated (indexes, indexers, graph); the documents stay in Blob Storage, and the rebuild takes a couple of minutes.
 - `src/bootstrap/prompts/*.md`: the agent gets a new version with the new instructions; the retrieval instructions go into the knowledge base.
 
 `python hooks/run_bootstrap.py --skip-upload`, `--no-graph` and `--skip-verify` skip the matching steps.
+
+## Tenant policies
+
+Some organizations enforce policies that rewrite resources while they are created. A common one has a *Modify* effect and sets `publicNetworkAccess` to `Disabled` on **every storage account**, whatever the template says. This demo needs the storage account to be reachable, because the bootstrap job uploads the documents from your machine and Foundry IQ reads them while indexing. With such a policy active, the job waits for ten minutes and then stops with `still not authorized ... network rules`.
+
+**How to recognize it.**
+
+```powershell
+az storage account show --name <storage-account> --resource-group rg-<env> --query publicNetworkAccess
+# "Disabled" although infra/modules/storage.bicep asks for "Enabled"
+az monitor activity-log list --resource-group rg-<env> --offset 3h --query "[?contains(operationName.value, 'policies/modify')].operationName.value"
+```
+
+The activity log entries come from the policy. Their details name the assignment and the definition, and the definition shows whether it offers an exception.
+
+**What you can do.**
+
+| Option | Notes |
+|---|---|
+| **Use a subscription that the policy does not cover** | Nothing in the demo changes. This is the cleanest choice if you have one |
+| **Tag the storage account with the exception the policy offers** | Some policies skip resources that carry an exception tag. Read the policy definition for the tag name and value, then run `azd env set STORAGE_EXCEPTION_TAG <name>=<value>` and `azd provision`. The tag goes on this one account only. It is a deliberate opt-out of a security control, so use it only where your organization allows that for a short-lived demo with synthetic data |
+| **Keep storage private** | Needs private networking: a private endpoint (or a network security perimeter) for storage, a way for Foundry IQ to reach it, and a way to upload the documents from inside the network. This demo does not provide it |
+
+The storage account stays protected by identity when it is public: shared keys are off, anonymous blob access is off, and only the Foundry IQ identity (read) and the person who ran `azd` (write) have roles on it. Remove the tag (`azd env set STORAGE_EXCEPTION_TAG ""`) and run `azd provision` again, or run `azd down --purge`, when you are done.
 
 ## Troubleshooting
 
@@ -84,11 +108,13 @@ Run `python hooks/run_bootstrap.py` (or `azd hooks run postprovision`) after you
 |---|---|---|
 | Model deployment fails with a quota or capacity error | Not enough quota for the model in the region | Lower `CHAT_MODEL_CAPACITY`, request quota, or choose another `AZURE_LOCATION` |
 | Search creation fails with a region or SKU error | Serverless or the preview features are not offered in `AZURE_SEARCH_LOCATION` | Set `AZURE_SEARCH_LOCATION`, or `AZURE_SEARCH_SKU=basic` |
-| Bootstrap logs `not authorized yet ... retrying` | New role assignments take a few minutes to take effect | Wait; the job retries for up to 10 minutes |
+| Bootstrap logs `not authorized yet (new role assignments can take a few minutes); retrying` | New role assignments take a few minutes to take effect | Wait; the job retries for up to 10 minutes |
+| Bootstrap stops with `still not authorized after 600 seconds ... network rules` | Roles are missing, or the resource is not reachable from your machine, for example because a [tenant policy](#tenant-policies) disabled public network access on the storage account | Check `publicNetworkAccess` as shown above. Once fixed, run `azd hooks run postprovision`; the infrastructure is already in place |
 | Bootstrap logs `entity graph skipped, continuing with documents only` | The service rejected the graph knowledge source (preview) | Read the message that follows. The demo still works without the graph, but the scope question gets weaker answers. Fix the cause and run the job again, or set `ENABLE_ENTITY_GRAPH=false` |
 | Bootstrap stops with `failed to ingest N documents` | A document could not be processed | The log lists the first errors. Fix or remove the file and run the job again |
 | Bootstrap stops creating the agent with 401 or 403 | Your identity does not yet have *Foundry User* on the Foundry account | Wait a few minutes and run `azd hooks run postprovision` |
 | The web app says `not allowed to call the agent yet` | The app's role assignment is still propagating | Wait a few minutes and retry |
+| The web app shows old behavior for a minute after `azd deploy` | The previous revision keeps serving until the new one is ready | Wait a minute and ask again |
 | The web app says `The agent could not answer (...)` | The agent call failed | Check the app log: `az containerapp logs show --name <app> --resource-group rg-<env> --follow` (the app name is the first part of the `WEB_URL` host name) |
 | Answers ignore a document you changed | The indexer has not run since the change | Run the indexer from the portal, then ask again |
 | `azd` complains about the project or the template | It was started from the repository root | Run azd from `demo/`; the root `azure.yaml` belongs to the lab |

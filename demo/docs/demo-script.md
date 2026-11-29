@@ -22,7 +22,7 @@ Click the first starter question, or ask:
 
 **Expected.** Lübeck-Altstadt (DL-26-11-4413) and Kiel-Holtenau (DL-26-11-4414) were exposed. Hamburg-Eppendorf (DL-26-11-4412) was unloaded at 06:25 to 06:40, before the alarm, and was not exposed.
 
-**Point out.** This is the graph at work: temperature event → tour → deliveries → stores. A keyword search finds the logger report; it does not tell you which stores were on the truck, or that Hamburg-Eppendorf was already unloaded.
+**Point out.** This is the graph at work: temperature event → tour → deliveries → stores. A keyword search finds the logger report; it does not tell you which stores were on the truck, or that Hamburg-Eppendorf was already unloaded. Open the **Entity graph query** card in the Evidence panel: it shows the rows the graph returned (delivery, store, exposure status), not a text passage.
 
 ### 3. The procedure (2 minutes)
 
