@@ -38,6 +38,15 @@ function selectTab(name) {
   } else {
     graphView.hide();
   }
+  // The address follows the open tab, so the Graph tab has a link of its own: the app's address plus #graph.
+  history.replaceState(null, "", graphOpen ? "#graph" : location.pathname + location.search);
+}
+
+// A link that ends in #graph opens the Graph tab. The tab exists only when the app can read the graph.
+function openTabFromAddress() {
+  const graph = location.hash === "#graph" && !tabGraphEl.hidden;
+  selectTab(graph ? "graph" : "evidence");
+  if (graph) tabGraphEl.scrollIntoView(); // on a narrow screen the tabs sit below the chat
 }
 
 // Tell the Graph tab which entities the latest answer is built on; the tab shows how many while it is closed.
@@ -209,6 +218,7 @@ async function init() {
   const config = await fetch("/api/config").then((r) => r.json());
   showStatus(config);
   tabGraphEl.hidden = !config.graph;
+  if (location.hash === "#graph") openTabFromAddress();
   for (const question of config.samples) {
     const button = document.createElement("button");
     button.type = "button";
@@ -224,6 +234,7 @@ async function init() {
 
 tabEvidenceEl.addEventListener("click", () => selectTab("evidence"));
 tabGraphEl.addEventListener("click", () => selectTab("graph"));
+window.addEventListener("hashchange", openTabFromAddress);
 
 composerEl.addEventListener("submit", (event) => {
   event.preventDefault();

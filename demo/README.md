@@ -85,7 +85,7 @@ azd up
 
 ### Use it
 
-Open `WEB_URL` (or run `azd env get-value WEB_URL`) and pick one of the starter questions. To run the app on your machine against the deployed agent, start it as in the offline example without `APP_MODE`; the bootstrap job has written `src/web/.env` with the project endpoint, the agent name and the search endpoint, and your `az login` or `azd auth login` identity is used.
+Open `WEB_URL` (or run `azd env get-value WEB_URL`) and pick one of the starter questions. The Graph tab has its own link, `WEB_URL` followed by `#graph`; it shows the whole entity graph before any question is asked. To run the app on your machine against the deployed agent, start it as in the offline example without `APP_MODE`; the bootstrap job has written `src/web/.env` with the project endpoint, the agent name and the search endpoint, and your `az login` or `azd auth login` identity is used.
 
 Check the agent against the six questions in [data/evaluation/questions.yaml](data/evaluation/questions.yaml):
 
