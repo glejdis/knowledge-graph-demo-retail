@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Store Product Incident Assistant</title>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <svg class="logo" viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M12 2v20M4 6.5l16 11M20 6.5l-16 11M9 3.5l3 2.5 3-2.5M9 20.5l3-2.5 3 2.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+      <div>
+        <h1>Store Product Incident Assistant</h1>
+        <p>Frozen-goods cold-chain investigation · synthetic demo data</p>
+      </div>
+    </div>
+    <span id="status" class="status" hidden></span>
+  </header>
+
+  <main class="layout">
+    <section class="chat" aria-label="Conversation">
+      <div id="messages" class="messages" role="log" aria-live="polite"></div>
+      <div id="samples" class="samples" aria-label="Example questions"></div>
+      <form id="composer" class="composer">
+        <textarea id="input" rows="2" maxlength="4000" placeholder="Ask about a delivery, tour, lot, store or procedure…" aria-label="Your question"></textarea>
+        <button id="send" type="submit">Send</button>
+      </form>
+    </section>
+
+    <aside class="evidence" aria-label="Evidence">
+      <h2>Evidence</h2>
+      <p id="evidence-hint" class="hint">The sources retrieved for the latest answer appear here. Select a citation in an answer to jump to its source.</p>
+      <div id="activity" class="activity"></div>
+      <ol id="evidence-list" class="evidence-list"></ol>
+    </aside>
+  </main>
+
+  <footer class="footer">
+    AI-generated from synthetic records. The assistant drafts and recommends; release, destruction and recall decisions stay with Quality Management.
+  </footer>
+
+  <script src="/app.js" defer></script>
+</body>
+</html>
