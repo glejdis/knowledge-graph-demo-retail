@@ -1,0 +1,5 @@
+# Keep LF in the repository and native line endings in the working tree.
+* text=auto
+
+# Shell scripts must keep LF line endings, or `sh` fails on Linux and macOS.
+*.sh text eol=lf
