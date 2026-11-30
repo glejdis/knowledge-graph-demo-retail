@@ -3,7 +3,7 @@ from __future__ import annotations
 import json
 from dataclasses import replace
 
-from bootstrap import knowledge
+from bootstrap.foundry_iq import knowledge
 from bootstrap.settings import ONTOLOGY_FILE, Settings
 
 

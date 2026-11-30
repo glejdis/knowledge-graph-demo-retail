@@ -16,8 +16,8 @@ import yaml
 from azure.ai.projects import AIProjectClient
 from azure.core.credentials import TokenCredential
 
-from .retry import retry_on_authorization
-from .settings import EVALUATION_FILE, Settings
+from ..retry import retry_on_authorization
+from ..settings import EVALUATION_FILE, Settings
 
 log = logging.getLogger("bootstrap")
 

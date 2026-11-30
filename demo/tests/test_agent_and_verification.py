@@ -4,7 +4,8 @@ import json
 
 import pytest
 
-from bootstrap import agent, evaluate, verify
+from bootstrap.agent import agent, evaluate
+from bootstrap.foundry_iq import verify
 from bootstrap.settings import Settings
 
 

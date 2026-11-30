@@ -5,7 +5,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from bootstrap import documents
+from bootstrap.foundry_iq import documents
 from bootstrap.settings import DOCUMENTS_DIR, Settings
 
 

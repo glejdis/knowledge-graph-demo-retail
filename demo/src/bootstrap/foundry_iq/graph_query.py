@@ -10,8 +10,8 @@ import json
 from collections.abc import Sequence
 from typing import Any
 
+from ..settings import Settings
 from .search_api import SearchAdminClient
-from .settings import Settings
 
 
 class GraphNotReady(RuntimeError):

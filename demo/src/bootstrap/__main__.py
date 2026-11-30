@@ -19,10 +19,11 @@ from collections.abc import Sequence
 from azure.core.credentials import TokenCredential
 from azure.identity import DefaultAzureCredential
 
-from . import agent, documents, evaluate, graph_query, knowledge, verify
+from .agent import agent, evaluate
+from .foundry_iq import documents, graph_query, knowledge, verify
+from .foundry_iq.search_api import SearchAdminClient, SearchApiError
 from .local_env import write_web_env
 from .retry import AuthorizationTimeout
-from .search_api import SearchAdminClient, SearchApiError
 from .settings import DOCUMENTS_DIR, ONTOLOGY_FILE, Settings, SettingsError
 
 log = logging.getLogger("bootstrap")
@@ -59,6 +60,7 @@ def provision(settings: Settings, credential: TokenCredential, args: argparse.Na
     search = SearchAdminClient(settings.search_endpoint, credential)
     sources = [settings.docs_source_name]
 
+    # Part 1, the knowledge in Foundry IQ (steps 1 to 5): the code is in foundry_iq/.
     step(1, "Uploading the documents")
     if args.skip_upload:
         log.info("  skipped")
@@ -100,6 +102,7 @@ def provision(settings: Settings, credential: TokenCredential, args: argparse.Na
     else:
         verify.smoke_test(search, settings.knowledge_base_name)
 
+    # Part 2, the agent in Foundry Agent Service (step 6): the code is in agent/.
     step(6, "Creating the agent")
     agent.create_agent_version(settings, credential)
     env_file = write_web_env(settings)

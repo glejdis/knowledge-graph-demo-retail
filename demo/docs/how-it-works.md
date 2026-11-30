@@ -26,10 +26,10 @@ Three pictures answer three questions: what is in the knowledge base and where i
 1. You type a question in the chat web app.
 2. The app runs the Foundry agent (Responses API, the app's managed identity).
 3. The agent calls the knowledge base as a tool, `knowledge_base_retrieve`, with the question as `query_variants`.
-4. **Query planning.** An LLM (`gpt-6-luna`, reasoning effort *low*) reads the question and the knowledge base's [retrieval instructions](../src/bootstrap/prompts/retrieval_instructions.md) (graph for connections, documents for details, identifiers searched exactly) and decides which sources to ask: the graph, the documents or both. It decides for each question, and the choice can differ from run to run.
+4. **Query planning.** An LLM (`gpt-6-luna`, reasoning effort *low*) reads the question and the knowledge base's [retrieval instructions](../src/bootstrap/foundry_iq/retrieval_instructions.md) (graph for connections, documents for details, identifiers searched exactly) and decides which sources to ask: the graph, the documents or both. It decides for each question, and the choice can differ from run to run.
 5. **The chosen searches run at the same time.** If it chose the *graph source*, an LLM writes a read-only GQL query from the question and the schema and runs it on the graph index, which returns rows. If it chose the *document source*, the question is embedded, `incident-docs-index` is searched by keywords and by vector, and a semantic ranker orders the best chunks.
 6. **Merge.** Whatever the searches returned, rows, passages or both, comes back together, each with its source. The knowledge base returns this evidence as it is (extractive); it does not write the answer.
-7. The agent reads the evidence, may ask again (for example for the trade names of the stores), and writes the answer with `[file.md]` citations, following [its instructions](../src/bootstrap/prompts/investigator.md).
+7. The agent reads the evidence, may ask again (for example for the trade names of the stores), and writes the answer with `[file.md]` citations, following [its instructions](../src/bootstrap/agent/instructions.md).
 8. The app shows the answer with citation chips, the Evidence tab (what was asked, the graph rows, the passages with the cited ones first) and the Graph tab (the entities behind the answer, lit up).
 
 ## 3. How the graph is built
@@ -49,7 +49,7 @@ if knowledge.try_create_graph_source(search, graph):
     sources.append(settings.graph_source_name)
 ```
 
-The definition says where the files are, which models to use and what to look for (`graph_source_definition` and `_ingestion_parameters` in [`knowledge.py`](../src/bootstrap/knowledge.py)):
+The definition says where the files are, which models to use and what to look for (`graph_source_definition` and `_ingestion_parameters` in [`foundry_iq/knowledge.py`](../src/bootstrap/foundry_iq/knowledge.py)):
 
 ```python
 "azureBlobParameters": {
@@ -79,7 +79,7 @@ if extract_graph:
     parameters["chatCompletionModel"] = _azure_openai_model(settings, settings.chat_deployment, settings.chat_model)
 ```
 
-One request sends it (`put_knowledge_source` in [`search_api.py`](../src/bootstrap/search_api.py)):
+One request sends it (`put_knowledge_source` in [`foundry_iq/search_api.py`](../src/bootstrap/foundry_iq/search_api.py)):
 
 ```python
 return self._request("PUT", f"/knowledgesources('{definition['name']}')", json=definition) or {}
@@ -153,7 +153,7 @@ There is no `exposedTo` row for DL-26-11-4412: the text says it was not exposed,
 
 ### Step 4. The run finishes and reports
 
-The job's `[3/6] Waiting for ingestion` polls the status of the source until the run has ended (`wait_for_ingestion` in [`knowledge.py`](../src/bootstrap/knowledge.py)):
+The job's `[3/6] Waiting for ingestion` polls the status of the source until the run has ended (`wait_for_ingestion` in [`foundry_iq/knowledge.py`](../src/bootstrap/foundry_iq/knowledge.py)):
 
 ```python
 status = client.get_knowledge_source_status(name)

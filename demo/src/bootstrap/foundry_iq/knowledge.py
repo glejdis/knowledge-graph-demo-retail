@@ -10,16 +10,18 @@ import logging
 import time
 from collections.abc import Callable
 from dataclasses import dataclass, field
+from pathlib import Path
 from typing import Any
 
-from .retry import retry_on_authorization
+from ..retry import retry_on_authorization
+from ..settings import Settings
 from .search_api import SearchAdminClient, SearchApiError
-from .settings import PROMPTS_DIR, Settings
 
 log = logging.getLogger("bootstrap")
 
 GRAPH_NAME = "incident-graph"
 ONTOLOGY_NAME = "incident-ontology-v1"
+RETRIEVAL_INSTRUCTIONS_FILE = Path(__file__).with_name("retrieval_instructions.md")
 INGESTION_TIMEOUT_SECONDS = 30 * 60
 INGESTION_POLL_SECONDS = 20
 
@@ -112,7 +114,7 @@ def knowledge_base_definition(settings: Settings, source_names: list[str]) -> di
         "models": [_azure_openai_model(settings, settings.chat_deployment, settings.chat_model)],
         "retrievalReasoningEffort": {"kind": "low"},
         "outputMode": "extractiveData",
-        "retrievalInstructions": (PROMPTS_DIR / "retrieval_instructions.md").read_text(encoding="utf-8").strip(),
+        "retrievalInstructions": RETRIEVAL_INSTRUCTIONS_FILE.read_text(encoding="utf-8").strip(),
     }
 
 

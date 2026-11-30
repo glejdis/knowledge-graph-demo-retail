@@ -2,8 +2,8 @@ from __future__ import annotations
 
 import pytest
 
+from bootstrap.foundry_iq.search_api import SearchApiError
 from bootstrap.retry import AuthorizationTimeout, is_authorization_error, retry_on_authorization
-from bootstrap.search_api import SearchApiError
 
 
 def forbidden() -> SearchApiError:

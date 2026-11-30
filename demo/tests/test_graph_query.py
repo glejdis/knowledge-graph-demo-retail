@@ -4,8 +4,8 @@ from typing import Any
 
 import pytest
 
-from bootstrap import graph_query
 from bootstrap.__main__ import parse_args
+from bootstrap.foundry_iq import graph_query
 from bootstrap.settings import Settings
 
 

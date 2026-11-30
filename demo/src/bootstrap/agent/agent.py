@@ -3,16 +3,18 @@
 from __future__ import annotations
 
 import logging
+from pathlib import Path
 
 from azure.ai.projects import AIProjectClient
 from azure.ai.projects.models import MCPTool, PromptAgentDefinition
 from azure.core.credentials import TokenCredential
 
-from .retry import retry_on_authorization
-from .settings import PROMPTS_DIR, Settings
+from ..retry import retry_on_authorization
+from ..settings import Settings
 
 log = logging.getLogger("bootstrap")
 
+INSTRUCTIONS_FILE = Path(__file__).with_name("instructions.md")
 KNOWLEDGE_BASE_TOOL = "knowledge_base_retrieve"
 KNOWLEDGE_BASE_LABEL = "knowledge-base"
 
@@ -32,7 +34,7 @@ def agent_definition(settings: Settings) -> PromptAgentDefinition:
     )
     return PromptAgentDefinition(
         model=settings.chat_deployment,
-        instructions=(PROMPTS_DIR / "investigator.md").read_text(encoding="utf-8"),
+        instructions=INSTRUCTIONS_FILE.read_text(encoding="utf-8"),
         tools=[knowledge_base],
     )
 

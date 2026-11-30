@@ -27,7 +27,7 @@ The lab is where the ideas and several resource shapes come from. The demo does 
 | The Foundry account, project, model deployment and `RemoteTool` connection resources in `infra/main.bicep` | [`infra/modules/foundry.bicep`](../infra/modules/foundry.bicep) |
 | The Foundry IQ (Azure AI Search) resource and its preview properties | [`infra/modules/search.bicep`](../infra/modules/search.bicep) |
 | The role assignments between Search, Foundry and Storage | [`infra/modules/rbac.bicep`](../infra/modules/rbac.bicep) |
-| The knowledge source, knowledge base and MCP-agent sequence in the notebooks | [`src/bootstrap`](../src/bootstrap): the same steps, written as one repeatable job |
+| The knowledge source, knowledge base and MCP-agent sequence in the notebooks | [`src/bootstrap`](../src/bootstrap): the same steps, written as one repeatable job (the knowledge in `foundry_iq/`, the agent in `agent/`) |
 | An ontology that drives the entity graph | [`data/ontology/incident-ontology.jsonld`](../data/ontology/incident-ontology.jsonld) |
 | The graph explorer (`src/explorer`): Cytoscape with a layered layout | The **Graph tab** of the chat app ([`graph.js`](../src/web/app/static/graph.js), [`graph.py`](../src/web/app/graph.py), [`graph_source.py`](../src/web/app/graph_source.py)): a new, smaller viewer that reads the demo's own graph live. The lab's explorer is written for the Cocoarynth indexes and authenticates with an admin key, which this deployment turns off; only the choice of libraries (Cytoscape with a layered layout) is the same |
 | Model choices and the Search region (`gpt-6-luna`, `text-embedding-3-large`, `westcentralus`) | Defaults in [`infra/main.parameters.json`](../infra/main.parameters.json) |

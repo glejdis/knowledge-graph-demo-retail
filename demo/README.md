@@ -46,6 +46,18 @@ The diagram's source is [docs/architecture.drawio](docs/architecture.drawio) (op
 
 **What is in the knowledge base, how is a question answered, and how is the graph built?** [docs/how-it-works.md](docs/how-it-works.md) shows it in three pictures: the input documents, what is structured and what is not, where the files, the embeddings and the graph are stored; the retrieval, step by step; and how the graph is built from the documents, with the code behind each step.
 
+### Where the code is
+
+| What | Where |
+|---|---|
+| **The knowledge in Foundry IQ**: the documents, the knowledge sources (documents and entity graph) and the knowledge base | [`src/bootstrap/foundry_iq/`](src/bootstrap/foundry_iq) |
+| **The agent** in Foundry Agent Service: its model, its instructions and the knowledge base as its tool | [`src/bootstrap/agent/`](src/bootstrap/agent) |
+| The Azure resources: Foundry IQ service, Foundry account, project and models, Storage, web hosting, role assignments | [`infra/`](infra/README.md) (Bicep) |
+| The chat web app and its Graph tab | [`src/web/`](src/web) |
+| What the knowledge is made of: 16 documents, the ontology, the evaluation questions | [`data/`](data) |
+
+The first two folders belong to one setup job, [`src/bootstrap`](src/bootstrap/README.md), which `azd` runs after the Bicep deployment. Its README lists the six steps and the file for each.
+
 ## Quick start
 
 ### Prerequisites
@@ -82,7 +94,7 @@ azd up
 `azd up` does three things, in this order. In our test runs the infrastructure took about 4 minutes, the bootstrap job about 2.5 minutes (most of it ingestion) and the web deployment about 1.5 minutes. The first upload can wait a few more minutes while new role assignments take effect.
 
 1. **Provision** ([infra/](infra/README.md)): resource group, Storage, Foundry IQ, Foundry with two model deployments and a project, the Container Apps environment and the role assignments.
-2. **Bootstrap** (`src/bootstrap`, started by the `postprovision` hook): uploads the documents, creates the knowledge sources, waits for ingestion, creates the knowledge base, checks retrieval and creates the agent. ARM cannot express these objects, so a short Python job creates them through the service APIs.
+2. **Bootstrap** ([`src/bootstrap`](src/bootstrap/README.md), started by the `postprovision` hook): builds the knowledge in Foundry IQ (`foundry_iq/`: uploads the documents, creates the knowledge sources, waits for ingestion, creates the knowledge base, checks retrieval) and then the agent (`agent/`). ARM cannot express these objects, so a short Python job creates them through the service APIs.
 3. **Deploy**: builds the web image in Azure Container Registry and updates the container app. The URL is printed as `WEB_URL`.
 
 ### Use it
@@ -112,7 +124,7 @@ python hooks/run_bootstrap.py gql "MATCH (d:Delivery)-[x]->(e:TemperatureEvent) 
 
 ### Change the documents or the agent
 
-Edit files under `data/` or `src/bootstrap/prompts/`, then run `python hooks/run_bootstrap.py` (or `azd hooks run postprovision`). It is safe to repeat. After you change documents, run the knowledge source's indexer from the Azure portal (Search service, Indexers) to ingest the changes immediately; otherwise Foundry IQ picks them up within a day. A changed ontology needs `python hooks/run_bootstrap.py reset` first, because the ontology of an existing graph cannot be changed. Details are in [docs/deployment.md](docs/deployment.md#changing-documents-the-ontology-or-the-agent).
+Edit files under `data/`, the agent's instructions in `src/bootstrap/agent/instructions.md` or the knowledge base's in `src/bootstrap/foundry_iq/retrieval_instructions.md`, then run `python hooks/run_bootstrap.py` (or `azd hooks run postprovision`). It is safe to repeat. After you change documents, run the knowledge source's indexer from the Azure portal (Search service, Indexers) to ingest the changes immediately; otherwise Foundry IQ picks them up within a day. A changed ontology needs `python hooks/run_bootstrap.py reset` first, because the ontology of an existing graph cannot be changed. Details are in [docs/deployment.md](docs/deployment.md#changing-documents-the-ontology-or-the-agent).
 
 ### Clean up
 
@@ -130,8 +142,9 @@ demo/
 ├─ infra/                     Bicep: main.bicep and modules/ (see infra/README.md)
 ├─ hooks/                     postprovision.sh|ps1 and run_bootstrap.py
 ├─ src/
-│  ├─ bootstrap/              creates the knowledge sources, knowledge base and agent; also evaluate, gql and reset
-│  │  └─ prompts/             agent instructions and retrieval instructions
+│  ├─ bootstrap/              the setup job (python -m bootstrap); also evaluate, gql and reset
+│  │  ├─ foundry_iq/          builds the knowledge: documents, knowledge sources, knowledge base, its retrieval instructions
+│  │  └─ agent/               builds the agent: its definition and instructions; evaluates it
 │  └─ web/                    FastAPI app + static chat UI with the Graph tab (+ Dockerfile)
 ├─ data/
 │  ├─ documents/              16 synthetic documents (the knowledge)
