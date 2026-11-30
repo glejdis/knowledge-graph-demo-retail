@@ -26,9 +26,9 @@ Three pictures answer three questions: what is in the knowledge base and where i
 1. You type a question in the chat web app.
 2. The app runs the Foundry agent (Responses API, the app's managed identity).
 3. The agent calls the knowledge base as a tool, `knowledge_base_retrieve`, with the question as `query_variants`.
-4. **Query planning.** An LLM (`gpt-6-luna`, reasoning effort *low*) reads the question and the knowledge base's [retrieval instructions](../src/bootstrap/prompts/retrieval_instructions.md) (graph for connections, documents for details, identifiers searched exactly) and decides which sources to ask.
-5. **Two searches run at the same time.** The *graph source* has an LLM write a read-only GQL query from the question and the schema, and runs it on the graph index, which returns rows. The *document source* embeds the question, searches `incident-docs-index` by keywords and by vector, and a semantic ranker orders the best chunks.
-6. **Merge.** The rows and the best passages come back together, each with its source. The knowledge base returns this evidence as it is (extractive); it does not write the answer.
+4. **Query planning.** An LLM (`gpt-6-luna`, reasoning effort *low*) reads the question and the knowledge base's [retrieval instructions](../src/bootstrap/prompts/retrieval_instructions.md) (graph for connections, documents for details, identifiers searched exactly) and decides which sources to ask: the graph, the documents or both. It decides for each question, and the choice can differ from run to run.
+5. **The chosen searches run at the same time.** If it chose the *graph source*, an LLM writes a read-only GQL query from the question and the schema and runs it on the graph index, which returns rows. If it chose the *document source*, the question is embedded, `incident-docs-index` is searched by keywords and by vector, and a semantic ranker orders the best chunks.
+6. **Merge.** Whatever the searches returned, rows, passages or both, comes back together, each with its source. The knowledge base returns this evidence as it is (extractive); it does not write the answer.
 7. The agent reads the evidence, may ask again (for example for the trade names of the stores), and writes the answer with `[file.md]` citations, following [its instructions](../src/bootstrap/prompts/investigator.md).
 8. The app shows the answer with citation chips, the Evidence tab (what was asked, the graph rows, the passages with the cited ones first) and the Graph tab (the entities behind the answer, lit up).
 

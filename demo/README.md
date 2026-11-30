@@ -37,7 +37,7 @@ The full walkthrough, with what to point out, is in [docs/demo-script.md](docs/d
 1. The user asks a question in the chat web app (Azure Container Apps).
 2. The app runs the **Foundry agent** through the Responses API, using its own managed identity.
 3. The agent calls the **knowledge base** as an MCP tool (`knowledge_base_retrieve`) through a project connection.
-4. The knowledge base plans sub-queries, searches the **document** source and the **entity-graph** source in parallel, and returns the evidence.
+4. The knowledge base plans sub-queries, chooses the **document** source, the **entity-graph** source or both for each question, runs the searches it chose in parallel, and returns the evidence.
 5. Foundry IQ uses the Foundry models (chat and embeddings) for planning, vectors and graph extraction.
 6. The agent writes a cited answer. The app shows the answer and the evidence next to each other.
 7. The **Graph tab** reads the entity graph from Foundry IQ with the app's own identity (read-only), draws it, and lights up the entities that the answer is built on: the ones the graph query returned and the ones the answer mentions.
