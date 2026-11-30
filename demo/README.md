@@ -44,7 +44,7 @@ The full walkthrough, with what to point out, is in [docs/demo-script.md](docs/d
 
 The diagram's source is [docs/architecture.drawio](docs/architecture.drawio) (open it in draw.io or the VS Code extension).
 
-**What is in the knowledge base, and how is a question answered?** [docs/how-it-works.md](docs/how-it-works.md) shows it in two pictures: the input documents, what is structured and what is not, where the files, the embeddings and the graph are stored, and then the retrieval, step by step.
+**What is in the knowledge base, how is a question answered, and how is the graph built?** [docs/how-it-works.md](docs/how-it-works.md) shows it in three pictures: the input documents, what is structured and what is not, where the files, the embeddings and the graph are stored; the retrieval, step by step; and how the graph is built from the documents, with the code behind each step.
 
 ## Quick start
 
@@ -138,7 +138,7 @@ demo/
 │  ├─ ontology/               classes and relations for the entity graph
 │  └─ evaluation/             six questions with the facts an answer must contain
 ├─ tests/                     unit tests (no Azure needed)
-└─ docs/                      architecture, how it works (data and retrieval), demo script, testing guide, deployment guide, fork notes
+└─ docs/                      architecture, how it works (data, retrieval and graph build), demo script, testing guide, deployment guide, fork notes
 ```
 
 ## Configuration
