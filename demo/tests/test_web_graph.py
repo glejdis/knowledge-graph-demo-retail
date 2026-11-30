@@ -3,22 +3,22 @@
 from __future__ import annotations
 
 import json
-import re
-from types import SimpleNamespace
+from collections.abc import Callable
 from typing import Any
 
 import pytest
 import requests
 from fastapi.testclient import TestClient
+from support import FakeCredential, FakeSession, offline_options
 
 from app.agent_client import AgentReply
 from app.graph import build_graph, file_name, mentioned_names
-from app.graph_source import GRAPH_FIELDS, GraphUnavailable, SearchGraphReader
+from app.graph_source import API_VERSION, GRAPH_FIELDS, MAX_DOCUMENTS, GraphUnavailable, SearchGraphReader
 from app.main import create_app
 from app.offline import GRAPH_FIXTURE, OFFLINE_GRAPH_ROWS, OfflineGraphReader
 from app.schemas import GraphResponse
 from app.settings import AppSettings
-from bootstrap.settings import Settings
+from bootstrap.settings import SEARCH_API_VERSION, Settings
 
 
 def triple(subject: str, predicate: str, obj: str, chunk: str, **kinds: str) -> dict[str, Any]:
@@ -127,65 +127,45 @@ def test_mentions_ignore_case_and_special_characters_in_names() -> None:
 # --- reading the search service -----------------------------------------------------------------------------------
 
 
-class FakeCredential:
-    def __init__(self) -> None:
-        self.scopes: list[str] = []
-
-    def get_token(self, scope: str) -> SimpleNamespace:
-        self.scopes.append(scope)
-        return SimpleNamespace(token="token-123")
-
-
-class FakeResponse:
-    def __init__(self, rows: list[dict[str, Any]] | None = None, status: int = 200, count: int | None = None) -> None:
-        self.status_code = status
-        self.ok = status < 400
-        self._body = {"value": rows or [], "@odata.count": len(rows or []) if count is None else count}
-
-    def json(self) -> dict[str, Any]:
-        return self._body
-
-
-class FakeSession:
-    """Answers each search request from the index named in its URL."""
-
-    def __init__(self, indexes: dict[str, FakeResponse | Exception]) -> None:
-        self.indexes = indexes
-        self.requests: list[dict[str, Any]] = []
-
-    def post(self, url: str, **kwargs: Any) -> FakeResponse:
-        self.requests.append({"url": url, **kwargs})
-        index = re.search(r"/indexes\('([^']+)'\)", url).group(1)  # type: ignore[union-attr]
-        answer = self.indexes[index]
-        if isinstance(answer, Exception):
-            raise answer
-        return answer
-
-
+GRAPH_INDEX = "/indexes('incident-graph-graph-index')/"
+CHUNK_INDEX = "/indexes('incident-graph-index')/"
 SETTINGS = AppSettings(search_endpoint="https://srch.search.windows.net/", graph_cache_seconds=30)
 
 
+def rows_of(*rows: dict[str, Any]) -> dict[str, Any]:
+    """A search response, as the service returns it."""
+    return {"value": list(rows), "@odata.count": len(rows)}
+
+
 def working_session() -> FakeSession:
-    return FakeSession(
-        {
-            "incident-graph-graph-index": FakeResponse([triple("DL-1", "deliveredTo", "ST-1", "c1")]),
-            "incident-graph-index": FakeResponse([chunk("c1", "tour-sheet.md", "DL-1 went to ST-1")]),
-        }
-    )
+    session = FakeSession()
+    session.answer(GRAPH_INDEX, rows_of(triple("DL-1", "deliveredTo", "ST-1", "c1")))
+    session.answer(CHUNK_INDEX, rows_of(chunk("c1", "tour-sheet.md", "DL-1 went to ST-1")))
+    return session
+
+
+def reader_for(session: FakeSession, **options: Any) -> SearchGraphReader:
+    return SearchGraphReader(SETTINGS, FakeCredential(), **offline_options(session), **options)
 
 
 def test_the_reader_asks_both_indexes_with_its_own_identity() -> None:
     session, credential = working_session(), FakeCredential()
 
-    graph = SearchGraphReader(SETTINGS, credential, session).read()  # type: ignore[arg-type]
+    graph = SearchGraphReader(SETTINGS, credential, **offline_options(session)).read()
 
-    assert [request["url"] for request in session.requests] == [
-        "https://srch.search.windows.net/indexes('incident-graph-graph-index')/docs/search.post.search",
-        "https://srch.search.windows.net/indexes('incident-graph-index')/docs/search.post.search",
+    assert [request["url"] for request in session.sent] == [
+        f"https://srch.search.windows.net{index}docs/search.post.search?api-version={API_VERSION}"
+        for index in (GRAPH_INDEX, CHUNK_INDEX)
     ]
-    assert session.requests[0]["json"]["select"] == GRAPH_FIELDS
-    assert session.requests[0]["headers"] == {"Authorization": "Bearer token-123"}
-    assert credential.scopes == ["https://search.azure.com/.default"] * 2
+    request = session.sent[0]
+    assert FakeSession.json_body(request) == {
+        "search": "*",
+        "count": True,
+        "top": MAX_DOCUMENTS,
+        "select": ",".join(GRAPH_FIELDS),
+    }
+    assert request["headers"]["Authorization"] == "Bearer token-123"
+    assert set(credential.scopes) == {"https://search.azure.com/.default"}
     assert [node.name for node in graph.nodes] == ["DL-1", "ST-1"]
     assert graph.passages["p1"].text == "DL-1 went to ST-1"
     assert graph.index == "incident-graph-graph-index"
@@ -194,43 +174,51 @@ def test_the_reader_asks_both_indexes_with_its_own_identity() -> None:
 def test_a_read_is_reused_until_it_expires_and_a_failure_is_not_kept() -> None:
     now = [0.0]
     session = working_session()
-    reader = SearchGraphReader(SETTINGS, FakeCredential(), session, clock=lambda: now[0])  # type: ignore[arg-type]
+    reader = reader_for(session, clock=lambda: now[0])
 
     first = reader.read()
     now[0] = 29.0
     assert reader.read() is first
-    assert len(session.requests) == 2
+    assert len(session.sent) == 2
 
     now[0] = 31.0
     assert reader.read() is not first
-    assert len(session.requests) == 4
+    assert len(session.sent) == 4
 
-    session.indexes["incident-graph-graph-index"] = FakeResponse(status=403)
+    session.answer(GRAPH_INDEX, {"error": {"message": "no role"}}, status=403)
     now[0] = 100.0
     with pytest.raises(GraphUnavailable):
         reader.read()
-    session.indexes["incident-graph-graph-index"] = FakeResponse([triple("DL-1", "deliveredTo", "ST-1", "c1")])
+    session.answer(GRAPH_INDEX, rows_of(triple("DL-1", "deliveredTo", "ST-1", "c1")))
     assert reader.read().nodes  # the next call tries again instead of repeating the failure
 
 
+def refused(status: int) -> Callable[[FakeSession], None]:
+    return lambda session: session.answer(GRAPH_INDEX, {"error": {"code": "X", "message": "internal detail"}}, status)
+
+
 @pytest.mark.parametrize(
-    ("answer", "status", "message"),
+    ("break_graph_index", "status", "message"),
     [
-        (FakeResponse(status=403), 403, "Role assignments"),
-        (FakeResponse(status=404), 404, "not there yet"),
-        (FakeResponse(status=500), 500, "HTTP 500"),
-        (requests.ConnectionError("boom"), None, "could not be reached"),
-        (FakeResponse([], count=5000), None, "larger than"),
+        (refused(401), 401, "Role assignments"),
+        (refused(403), 403, "Role assignments"),
+        (refused(404), 404, "not there yet"),
+        (refused(500), 500, "HTTP 500"),
+        (lambda session: session.fail(GRAPH_INDEX, requests.ConnectionError("internal detail")), None, "reached"),
+        (lambda session: session.answer(GRAPH_INDEX, {"value": [], "@odata.count": 5000}), None, "larger than"),
     ],
 )
-def test_failures_are_explained_without_internal_details(answer: Any, status: int | None, message: str) -> None:
-    session = FakeSession({"incident-graph-graph-index": answer, "incident-graph-index": FakeResponse()})
+def test_failures_are_explained_without_internal_details(
+    break_graph_index: Callable[[FakeSession], None], status: int | None, message: str
+) -> None:
+    session = working_session()
+    break_graph_index(session)
 
     with pytest.raises(GraphUnavailable, match=message) as error:
-        SearchGraphReader(SETTINGS, FakeCredential(), session).read()  # type: ignore[arg-type]
+        reader_for(session).read()
 
     assert error.value.status_code == status
-    assert "boom" not in str(error.value)
+    assert "internal detail" not in str(error.value)
 
 
 def test_index_names_follow_the_knowledge_source_and_match_the_bootstrap_job(azd_env: dict[str, str]) -> None:
@@ -238,6 +226,7 @@ def test_index_names_follow_the_knowledge_source_and_match_the_bootstrap_job(azd
 
     assert (settings.graph_index_name, settings.graph_chunks_index_name) == ("demo-graph-index", "demo-index")
     assert AppSettings().graph_source_name == Settings.from_env(azd_env).graph_source_name
+    assert API_VERSION == SEARCH_API_VERSION
 
 
 def test_the_graph_needs_the_search_endpoint_or_the_offline_preview() -> None:

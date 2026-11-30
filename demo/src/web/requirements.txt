@@ -3,6 +3,7 @@ uvicorn[standard]>=0.30,<1
 pydantic>=2.8,<3
 azure-identity>=1.19,<2
 azure-ai-projects>=2.11,<3
+# Foundry IQ is a preview feature, so this is the preview SDK. It is pinned because preview releases can change.
+azure-search-documents==12.2.0b1
 azure-monitor-opentelemetry>=1.6,<2
 python-dotenv>=1.0,<2
-requests>=2.32,<3

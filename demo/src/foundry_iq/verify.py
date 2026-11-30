@@ -6,7 +6,13 @@ import json
 import logging
 from typing import Any
 
-from .search_api import SearchAdminClient
+from azure.search.documents.knowledgebases import KnowledgeBaseRetrievalClient
+from azure.search.documents.knowledgebases.models import (
+    KnowledgeBaseMessage,
+    KnowledgeBaseMessageTextContent,
+    KnowledgeBaseRetrievalRequest,
+    KnowledgeBaseRetrievalResponse,
+)
 
 log = logging.getLogger("bootstrap")
 
@@ -17,27 +23,31 @@ class VerificationError(RuntimeError):
     """The knowledge base returned nothing for the smoke-test question."""
 
 
-def grounding_records(response: dict[str, Any]) -> list[Any]:
+def grounding_records(response: KnowledgeBaseRetrievalResponse) -> list[Any]:
     """Extract the grounding records from a retrieve response.
 
     With extractive output, each text part is a JSON array of records; anything else is kept as one raw record.
     """
     records: list[Any] = []
-    for message in response.get("response", []):
-        for part in message.get("content", []):
-            if part.get("type") != "text":
+    for message in response.response or []:
+        for part in message.content or []:
+            if not isinstance(part, KnowledgeBaseMessageTextContent):
                 continue
+            text = part.text or ""
             try:
-                parsed = json.loads(part["text"])
-            except (KeyError, ValueError):
-                parsed = part.get("text")
+                parsed = json.loads(text)
+            except ValueError:
+                parsed = text
             records.extend(parsed if isinstance(parsed, list) else [parsed])
     return [record for record in records if record]
 
 
-def smoke_test(client: SearchAdminClient, knowledge_base: str, question: str = SMOKE_QUESTION) -> int:
-    response = client.retrieve(knowledge_base, question)
-    records = grounding_records(response)
+def smoke_test(client: KnowledgeBaseRetrievalClient, knowledge_base: str, question: str = SMOKE_QUESTION) -> int:
+    request = KnowledgeBaseRetrievalRequest(
+        messages=[KnowledgeBaseMessage(role="user", content=[KnowledgeBaseMessageTextContent(text=question)])],
+        include_activity=True,
+    )
+    records = grounding_records(client.retrieve(request))
     if not records:
         raise VerificationError(
             f"Knowledge base '{knowledge_base}' returned no grounding data for: {question} "

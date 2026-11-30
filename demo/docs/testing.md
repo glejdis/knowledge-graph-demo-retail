@@ -20,7 +20,7 @@ ruff check . ; ruff format --check .
 pytest
 ```
 
-The tests cover how requests to the services are built, how the evidence and the graph are parsed, the web API, the role assignments of the web app, and the documents themselves (for example, they recompute the temperature durations from the logger readings, so an edit cannot silently contradict another file). They cannot tell you whether the live services behave as expected; that is what checks 3 to 5 are for.
+The tests cover how the knowledge definitions and the requests to the services are built (the SDK clients run against a fake network, so the tests see what would go over the wire), how the evidence and the graph are parsed, the web API, the role assignments of the web app, and the documents themselves (for example, they recompute the temperature durations from the logger readings, so an edit cannot silently contradict another file). They cannot tell you whether the live services behave as expected; that is what checks 3 to 5 are for.
 
 ## 2. The app offline
 

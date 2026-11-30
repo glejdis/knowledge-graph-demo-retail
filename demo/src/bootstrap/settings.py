@@ -7,7 +7,9 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path
 
-from foundry_iq.search_api import API_VERSION
+# The preview API of Azure AI Search that offers Foundry IQ (knowledge sources, knowledge bases, entity graphs). The
+# project connection of the agent targets the same version (infra/modules/foundry.bicep).
+SEARCH_API_VERSION = "2026-11-01-preview"
 
 DEMO_DIR = Path(__file__).resolve().parents[2]
 DOCUMENTS_DIR = DEMO_DIR / "data" / "documents"
@@ -91,4 +93,4 @@ class Settings:
     def mcp_endpoint(self) -> str:
         """MCP endpoint of the knowledge base. It must match the target of the project connection."""
         base = self.search_endpoint.rstrip("/")
-        return f"{base}/knowledgebases/{self.knowledge_base_name}/mcp?api-version={API_VERSION}"
+        return f"{base}/knowledgebases/{self.knowledge_base_name}/mcp?api-version={SEARCH_API_VERSION}"

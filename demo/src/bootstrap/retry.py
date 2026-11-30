@@ -6,6 +6,8 @@ import logging
 import time
 from collections.abc import Callable
 
+from .errors import summarize
+
 log = logging.getLogger("bootstrap")
 
 AUTHORIZATION_STATUS_CODES = (401, 403)
@@ -16,7 +18,7 @@ class AuthorizationTimeout(RuntimeError):
 
 
 def is_authorization_error(error: Exception) -> bool:
-    """True for HTTP 401/403 from our REST client and from the Azure SDK (both expose `status_code`)."""
+    """True for HTTP 401/403 from an Azure SDK client (its errors expose `status_code`)."""
     return getattr(error, "status_code", None) in AUTHORIZATION_STATUS_CODES
 
 
@@ -52,9 +54,8 @@ def retry_on_authorization[T](
 
 
 def still_rejected_message(what: str, timeout: float, error: Exception) -> str:
-    reason = (str(error).splitlines() or [type(error).__name__])[0]
     return (
-        f"{what}: still not authorized after {int(timeout)} seconds ({reason}). "
+        f"{what}: still not authorized after {int(timeout)} seconds ({summarize(error)}). "
         "New role assignments usually take effect within a few minutes, so also check that your identity has the "
         "role and that the resource's network rules allow this machine. A tenant policy can switch off public "
         "network access on a resource (see docs/deployment.md, 'Tenant policies')."

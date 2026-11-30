@@ -17,12 +17,13 @@ import sys
 from collections.abc import Sequence
 
 from azure.core.credentials import TokenCredential
+from azure.core.exceptions import HttpResponseError
 from azure.identity import DefaultAzureCredential
 
 from agent import agent, evaluate
-from foundry_iq import documents, graph_query, knowledge, verify
-from foundry_iq.search_api import SearchAdminClient, SearchApiError
+from foundry_iq import clients, documents, graph_query, knowledge, verify
 
+from .errors import summarize
 from .local_env import write_web_env
 from .retry import AuthorizationTimeout
 from .settings import DOCUMENTS_DIR, ONTOLOGY_FILE, Settings, SettingsError
@@ -58,10 +59,10 @@ def step(number: int, title: str) -> None:
 
 
 def provision(settings: Settings, credential: TokenCredential, args: argparse.Namespace) -> None:
-    search = SearchAdminClient(settings.search_endpoint, credential)
+    index_client = clients.index_client(settings.search_endpoint, credential)
     sources = [settings.docs_source_name]
 
-    # Part 1, the knowledge in Foundry IQ (steps 1 to 5): the code is in foundry_iq/.
+    # Part 1, the knowledge in Foundry IQ (steps 1 to 5): the code is in foundry_iq/ and uses the Azure AI Search SDK.
     step(1, "Uploading the documents")
     if args.skip_upload:
         log.info("  skipped")
@@ -69,12 +70,12 @@ def provision(settings: Settings, credential: TokenCredential, args: argparse.Na
         documents.sync_documents(settings, credential, DOCUMENTS_DIR)
 
     step(2, "Creating the knowledge sources")
-    knowledge.create_knowledge_source(search, knowledge.docs_source_definition(settings))
+    knowledge.create_knowledge_source(index_client, knowledge.docs_source_definition(settings))
     use_graph = settings.enable_entity_graph and not args.no_graph
     if use_graph:
         ontology = json.loads(ONTOLOGY_FILE.read_text(encoding="utf-8"))
         graph = knowledge.graph_source_definition(settings, ontology)
-        if knowledge.try_create_graph_source(search, graph):
+        if knowledge.try_create_graph_source(index_client, graph):
             sources.append(settings.graph_source_name)
     else:
         log.info("  entity graph disabled")
@@ -82,7 +83,7 @@ def provision(settings: Settings, credential: TokenCredential, args: argparse.Na
     step(3, "Waiting for ingestion (this takes a few minutes)")
     for name in sources:
         try:
-            result = knowledge.wait_for_ingestion(search, name)
+            result = knowledge.wait_for_ingestion(index_client, name)
         except knowledge.IngestionError as error:
             if name == settings.docs_source_name:
                 raise
@@ -95,15 +96,16 @@ def provision(settings: Settings, credential: TokenCredential, args: argparse.Na
             raise knowledge.IngestionError(f"Knowledge source '{name}' failed to ingest {result.failed} documents.")
 
     step(4, "Creating the knowledge base")
-    knowledge.ensure_knowledge_base(search, knowledge.knowledge_base_definition(settings, sources))
+    knowledge.ensure_knowledge_base(index_client, knowledge.knowledge_base_definition(settings, sources))
 
     step(5, "Checking retrieval")
     if args.skip_verify:
         log.info("  skipped")
     else:
-        verify.smoke_test(search, settings.knowledge_base_name)
+        retrieval_client = clients.retrieval_client(settings.search_endpoint, credential, settings.knowledge_base_name)
+        verify.smoke_test(retrieval_client, settings.knowledge_base_name)
 
-    # Part 2, the agent in Foundry Agent Service (step 6): the code is in agent/.
+    # Part 2, the agent in Foundry Agent Service (step 6): the code is in agent/ and uses the Foundry SDK.
     step(6, "Creating the agent")
     agent.create_agent_version(settings, credential)
     env_file = write_web_env(settings)
@@ -119,8 +121,14 @@ def run_evaluation(settings: Settings, credential: TokenCredential, args: argpar
 
 def run_reset(settings: Settings, credential: TokenCredential) -> None:
     log.info("Deleting the knowledge base and the knowledge sources")
-    knowledge.delete_knowledge(SearchAdminClient(settings.search_endpoint, credential), settings)
+    knowledge.delete_knowledge(clients.index_client(settings.search_endpoint, credential), settings)
     log.info("Done. Run the job again to create them from the current files.")
+
+
+def run_graph_query(settings: Settings, credential: TokenCredential, query: str) -> None:
+    index_client = clients.index_client(settings.search_endpoint, credential)
+    graph_index = graph_query.graph_index_name(index_client, settings)
+    graph_query.run_gql(clients.search_client(settings.search_endpoint, credential, graph_index), query)
 
 
 def parse_args(argv: Sequence[str] | None) -> argparse.Namespace:
@@ -149,12 +157,14 @@ def main(argv: Sequence[str] | None = None) -> int:
             run_reset(settings, credential)
             return 0
         if args.command == "gql":
-            graph_query.run_gql(SearchAdminClient(settings.search_endpoint, credential), settings, args.query)
+            run_graph_query(settings, credential, args.query)
             return 0
         provision(settings, credential, args)
+    except HttpResponseError as error:
+        log.error("\nERROR: %s (HTTP %s)", summarize(error), error.status_code)
+        return 1
     except (
         SettingsError,
-        SearchApiError,
         AuthorizationTimeout,
         graph_query.GraphNotReady,
         knowledge.IngestionError,

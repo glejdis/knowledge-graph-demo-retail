@@ -3,57 +3,65 @@ from __future__ import annotations
 from typing import Any
 
 import pytest
+from azure.search.documents import SearchClient
+from azure.search.documents.indexes import SearchIndexClient
+from support import FakeCredential, FakeSession, offline_options
 
 from bootstrap.__main__ import parse_args
-from bootstrap.settings import Settings
-from foundry_iq import graph_query
+from bootstrap.settings import SEARCH_API_VERSION, Settings
+from foundry_iq import clients, graph_query
+
+ENDPOINT = "https://srch-demo.search.windows.net"
+GRAPH_INDEX = "incident-graph-graph-index"
 
 
-def knowledge_source(**created: str) -> dict[str, Any]:
-    resources = {"index": "incident-graph-index", "graphIndex": "incident-graph-graph-index", **created}
-    return {"name": "incident-graph", "azureBlobParameters": {"createdResources": resources}}
+def index_client(session: FakeSession) -> SearchIndexClient:
+    return clients.index_client(ENDPOINT, FakeCredential(), **offline_options(session))
 
 
-class FakeSearch:
-    """Stands in for SearchAdminClient and remembers what was asked."""
-
-    def __init__(self, source: dict[str, Any] | None) -> None:
-        self.source = source
-        self.gql: list[tuple[str, str]] = []
-
-    def get_knowledge_source(self, name: str) -> dict[str, Any] | None:
-        return self.source
-
-    def query_graph(self, index: str, gql: str) -> dict[str, Any]:
-        self.gql.append((index, gql))
-        rows = [{"delivery": "DL-26-11-4413", "event": "INC-26-1117-RF22"}]
-        return {"value": rows, "@search.graphStats": {"totalMs": 39}}
+def graph_client(session: FakeSession) -> SearchClient:
+    return clients.search_client(ENDPOINT, FakeCredential(), GRAPH_INDEX, **offline_options(session))
 
 
-def test_gql_runs_against_the_graph_index_that_the_source_created(
-    settings: Settings, capsys: pytest.CaptureFixture[str]
-) -> None:
-    fake = FakeSearch(knowledge_source())
-    query = "MATCH (d:Delivery)-[x]->(e:TemperatureEvent) RETURN d.name AS delivery, e.name AS event"
+def knowledge_source(**azure_blob_parameters: Any) -> dict[str, Any]:
+    """The graph source as the service returns it."""
+    return {"name": "incident-graph", "kind": "azureBlob", "azureBlobParameters": azure_blob_parameters}
 
-    graph_query.run_gql(fake, settings, query)  # type: ignore[arg-type]
 
-    assert fake.gql == [("incident-graph-graph-index", query)]
-    printed = capsys.readouterr().out
-    assert "DL-26-11-4413  INC-26-1117-RF22" in printed
-    assert "1 row in 39 ms" in printed
+def test_the_graph_index_is_the_one_that_the_source_created(settings: Settings) -> None:
+    resources = {"index": "incident-graph-index", "graphIndex": GRAPH_INDEX}
+    session = FakeSession(knowledge_source(createdResources=resources))
+
+    assert graph_query.graph_index_name(index_client(session), settings) == GRAPH_INDEX
+    assert session.sent[0]["url"] == f"{ENDPOINT}/knowledgesources('incident-graph')?api-version={SEARCH_API_VERSION}"
 
 
 def test_a_missing_graph_source_says_how_to_create_it(settings: Settings) -> None:
+    session = FakeSession({"error": {"message": "The knowledge source was not found."}}, status=404)
+
     with pytest.raises(graph_query.GraphNotReady, match="ENABLE_ENTITY_GRAPH"):
-        graph_query.graph_index_name(FakeSearch(None), settings)  # type: ignore[arg-type]
+        graph_query.graph_index_name(index_client(session), settings)
 
 
 def test_a_source_without_a_graph_index_says_that_ingestion_may_still_run(settings: Settings) -> None:
-    source = {"name": "incident-graph", "azureBlobParameters": {}}
-
     with pytest.raises(graph_query.GraphNotReady, match="no graph index yet"):
-        graph_query.graph_index_name(FakeSearch(source), settings)  # type: ignore[arg-type]
+        graph_query.graph_index_name(index_client(FakeSession(knowledge_source())), settings)
+
+
+def test_gql_goes_to_the_graph_index_and_the_rows_are_printed(capsys: pytest.CaptureFixture[str]) -> None:
+    rows = [{"delivery": "DL-26-11-4413", "event": "INC-26-1117-RF22"}]
+    session = FakeSession({"value": rows, "@search.graphStats": {"totalMs": 39}})
+    query = "MATCH (d:Delivery)-[x]->(e:TemperatureEvent) RETURN d.name AS delivery, e.name AS event"
+
+    graph_query.run_gql(graph_client(session), query)
+
+    (request,) = session.sent
+    assert request["method"] == "POST"
+    assert request["url"] == f"{ENDPOINT}/indexes('{GRAPH_INDEX}')/docs/search.graph?api-version={SEARCH_API_VERSION}"
+    assert FakeSession.json_body(request) == {"gql": query}
+    printed = capsys.readouterr().out
+    assert "DL-26-11-4413  INC-26-1117-RF22" in printed
+    assert "1 row in 39 ms" in printed
 
 
 def test_a_table_aligns_the_columns_and_writes_other_values_as_json() -> None:

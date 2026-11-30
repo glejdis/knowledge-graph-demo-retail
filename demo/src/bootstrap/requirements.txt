@@ -1,5 +1,6 @@
 azure-identity>=1.19,<2
 azure-ai-projects>=2.11,<3
+# Foundry IQ is a preview feature, so this is the preview SDK. It is pinned because preview releases can change.
+azure-search-documents==12.2.0b1
 azure-storage-blob>=12.23,<13
-requests>=2.32,<3
 PyYAML>=6.0,<7

@@ -58,6 +58,8 @@ The diagram's source is [docs/architecture.drawio](docs/architecture.drawio) (op
 
 The first two folders are run, one after the other, by the bootstrap job in [`src/bootstrap`](src/bootstrap), which `azd` starts after the Bicep deployment. [`src/README.md`](src/README.md) lists the six steps and the file for each.
 
+The job uses the official SDKs, with no hand-written REST calls: the knowledge is built with the Azure AI Search SDK (`azure-search-documents`, in preview like Foundry IQ itself) and the agent with the Foundry SDK (`azure-ai-projects`). The web app uses the same two to read the graph and to talk to the agent. No agent framework is needed, because the agent is a Foundry *prompt agent*: Foundry Agent Service runs it, and there is no agent code to host.
+
 ## Quick start
 
 ### Prerequisites
@@ -94,7 +96,7 @@ azd up
 `azd up` does three things, in this order. In our test runs the infrastructure took about 4 minutes, the bootstrap job about 2.5 minutes (most of it ingestion) and the web deployment about 1.5 minutes. The first upload can wait a few more minutes while new role assignments take effect.
 
 1. **Provision** ([infra/](infra/README.md)): resource group, Storage, Foundry IQ, Foundry with two model deployments and a project, the Container Apps environment and the role assignments.
-2. **Bootstrap** ([`src/bootstrap`](src/README.md), started by the `postprovision` hook): builds the knowledge in Foundry IQ ([`src/foundry_iq`](src/foundry_iq): uploads the documents, creates the knowledge sources, waits for ingestion, creates the knowledge base, checks retrieval) and then the agent ([`src/agent`](src/agent)). ARM cannot express these objects, so a short Python job creates them through the service APIs.
+2. **Bootstrap** ([`src/bootstrap`](src/README.md), started by the `postprovision` hook): builds the knowledge in Foundry IQ ([`src/foundry_iq`](src/foundry_iq): uploads the documents, creates the knowledge sources, waits for ingestion, creates the knowledge base, checks retrieval) and then the agent ([`src/agent`](src/agent)). ARM cannot express these objects, so a short Python job creates them with the Azure AI Search SDK (the knowledge) and the Foundry SDK (the agent).
 3. **Deploy**: builds the web image in Azure Container Registry and updates the container app. The URL is printed as `WEB_URL`.
 
 ### Use it
@@ -142,8 +144,8 @@ demo/
 ├─ infra/                     Bicep: main.bicep and modules/ (see infra/README.md)
 ├─ hooks/                     postprovision.sh|ps1 and run_bootstrap.py
 ├─ src/
-│  ├─ foundry_iq/             builds the knowledge in Foundry IQ: documents, knowledge sources, knowledge base, its retrieval instructions
-│  ├─ agent/                  builds the agent in Foundry Agent Service: its definition and instructions; also its evaluation
+│  ├─ foundry_iq/             builds the knowledge in Foundry IQ (Azure AI Search SDK): documents, knowledge sources, knowledge base, its retrieval instructions
+│  ├─ agent/                  builds the agent in Foundry Agent Service (Foundry SDK): its definition and instructions; also its evaluation
 │  ├─ bootstrap/              the job that runs the two in order (python -m bootstrap), with the settings they share; also gql and reset
 │  └─ web/                    FastAPI app + static chat UI with the Graph tab (+ Dockerfile)
 ├─ data/

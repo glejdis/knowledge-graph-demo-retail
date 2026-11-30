@@ -10,24 +10,29 @@ import json
 from collections.abc import Sequence
 from typing import Any
 
-from bootstrap.settings import Settings
+from azure.core.exceptions import ResourceNotFoundError
+from azure.search.documents import SearchClient
+from azure.search.documents.indexes import SearchIndexClient
+from azure.search.documents.indexes.models import AzureBlobKnowledgeSource
 
-from .search_api import SearchAdminClient
+from bootstrap.settings import Settings
 
 
 class GraphNotReady(RuntimeError):
     """The entity graph does not exist yet."""
 
 
-def graph_index_name(client: SearchAdminClient, settings: Settings) -> str:
+def graph_index_name(client: SearchIndexClient, settings: Settings) -> str:
     """The managed graph index that the graph knowledge source created."""
-    source = client.get_knowledge_source(settings.graph_source_name)
-    if source is None:
+    try:
+        source = client.get_knowledge_source(settings.graph_source_name)
+    except ResourceNotFoundError as error:
         raise GraphNotReady(
             f"The knowledge source '{settings.graph_source_name}' does not exist. Run `python hooks/run_bootstrap.py` "
             "with ENABLE_ENTITY_GRAPH=true to create it."
-        )
-    name = source.get("azureBlobParameters", {}).get("createdResources", {}).get("graphIndex")
+        ) from error
+    parameters = source.azure_blob_parameters if isinstance(source, AzureBlobKnowledgeSource) else None
+    name = ((parameters.created_resources if parameters else None) or {}).get("graphIndex")
     if not name:
         raise GraphNotReady(
             f"The knowledge source '{settings.graph_source_name}' has no graph index yet. Ingestion may still be "
@@ -54,9 +59,10 @@ def format_table(rows: list[dict[str, Any]]) -> str:
     return "\n".join([render(columns), render(["-" * width for width in widths]), *(render(line) for line in lines)])
 
 
-def run_gql(client: SearchAdminClient, settings: Settings, query: str) -> None:
-    result = client.query_graph(graph_index_name(client, settings), query)
-    rows = result.get("value", [])
+def run_gql(graph: SearchClient, query: str) -> None:
+    """Run the query on the graph index (a `SearchClient` for it) and print the rows."""
+    result = graph.graph(gql=query)
+    rows = list(result.value or [])
     print(format_table(rows))
-    took = result.get("@search.graphStats", {}).get("totalMs")
+    took = (result.statistics or {}).get("totalMs")
     print(f"\n{len(rows)} {'row' if len(rows) == 1 else 'rows'}" + (f" in {took} ms" if took is not None else ""))

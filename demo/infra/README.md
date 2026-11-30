@@ -26,7 +26,7 @@ Modules run in the order above; each one receives only what it needs, and `main.
 | `web` | User-assigned identity, Container Apps environment, Container Registry (Basic), container app on port 8000 (0.5 vCPU, 1 GiB, 1 to 2 replicas) that knows the project endpoint, the agent name and the search endpoint | AVM `res/managed-identity/user-assigned-identity` 0.6.0, `ptn/azd/container-apps-stack` 0.4.0, `ptn/azd/container-app-upsert` 0.4.0 |
 | `rbac` | Role assignments (table below) | Raw resources |
 
-API versions: Search `2026-09-01-preview`, Foundry account, project and deployments `2025-04-01-preview`, project connection `2025-10-01-preview`. The Search data-plane calls in the bootstrap job use `2026-11-01-preview`.
+API versions: Search `2026-09-01-preview`, Foundry account, project and deployments `2025-04-01-preview`, project connection `2025-10-01-preview`. The Search data-plane calls in the bootstrap job, which uses the Azure AI Search SDK, are pinned to `2026-11-01-preview`; the connection that the agent uses to reach the knowledge base targets the same version.
 
 Blob soft delete must stay on and versioning off: an entity-graph knowledge source requires it.
 
@@ -52,7 +52,7 @@ The web app also gets `AcrPull` on the registry; the Verified Module for the con
 
 - The project connection uses `authType: ProjectManagedIdentity`, which the service documents but the published Bicep type definitions do not know yet. `foundry.bicep` suppresses the single `BCP036` warning with a comment explaining why.
 - Search and Foundry resources are raw `Microsoft.*` resources because the Verified Modules do not expose the preview properties yet. Move to the modules when they do.
-- Data-plane objects (knowledge sources, knowledge base, agent) are not in Bicep because ARM cannot express them. The bootstrap job ([`../src/bootstrap`](../src/README.md)) creates them: the knowledge in [`../src/foundry_iq`](../src/foundry_iq), the agent in [`../src/agent`](../src/agent).
+- Data-plane objects (knowledge sources, knowledge base, agent) are not in Bicep because ARM cannot express them. The bootstrap job ([`../src/bootstrap`](../src/README.md)) creates them with the SDKs: the knowledge in [`../src/foundry_iq`](../src/foundry_iq) (Azure AI Search SDK), the agent in [`../src/agent`](../src/agent) (Foundry SDK).
 
 ## Check your changes
 

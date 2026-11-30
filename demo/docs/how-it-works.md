@@ -36,7 +36,7 @@ Three pictures answer three questions: what is in the knowledge base and where i
 
 ![How the knowledge graph is built](graph-build.png)
 
-The demo has no code that extracts entities. The *graph source* of Foundry IQ (Azure AI Search) does it: it reads the documents, asks a model for the entities and relationships in every chunk, and stores them as rows. The demo supplies the source definition, the ontology and the permissions. The bootstrap job logs six steps of its own (`[1/6]` to `[6/6]`); step 1 below is its `[2/6]` and step 4 is its `[3/6]`. Steps 2 and 3 happen inside Azure AI Search while the job waits.
+The demo has no code that extracts entities. The *graph source* of Foundry IQ (Azure AI Search) does it: it reads the documents, asks a model for the entities and relationships in every chunk, and stores them as rows. The demo supplies the source definition, the ontology and the permissions, and creates the source with the Azure AI Search SDK (`azure-search-documents`). The bootstrap job logs six steps of its own (`[1/6]` to `[6/6]`); step 1 below is its `[2/6]` and step 4 is its `[3/6]`. Steps 2 and 3 happen inside Azure AI Search while the job waits.
 
 ### Step 1. The bootstrap job defines the graph source
 
@@ -45,44 +45,48 @@ The job loads the [ontology](../data/ontology/incident-ontology.jsonld) and buil
 ```python
 ontology = json.loads(ONTOLOGY_FILE.read_text(encoding="utf-8"))
 graph = knowledge.graph_source_definition(settings, ontology)
-if knowledge.try_create_graph_source(search, graph):
+if knowledge.try_create_graph_source(index_client, graph):
     sources.append(settings.graph_source_name)
 ```
 
-The definition says where the files are, which models to use and what to look for (`graph_source_definition` and `_ingestion_parameters` in [`foundry_iq/knowledge.py`](../src/foundry_iq/knowledge.py)):
+The definition is a model of the SDK. It says where the files are, which models to use and what to look for (`graph_source_definition` and `_ingestion_parameters` in [`foundry_iq/knowledge.py`](../src/foundry_iq/knowledge.py)):
 
 ```python
-"azureBlobParameters": {
-    "connectionString": f"ResourceId={settings.storage_account_id}",
-    "containerName": settings.storage_container,
-    "ingestionParameters": _ingestion_parameters(settings, extract_graph=True),
-    "graphExtraction": {
-        "graphName": GRAPH_NAME,
-        "pageDegreeOfParallelism": 2,
-        "ontology": {
-            "kind": "inline",
-            "name": ONTOLOGY_NAME,
-            # The service expects the JSON-LD document as a string.
-            "value": json.dumps(ontology, separators=(",", ":")),
-        },
-    },
-},
+definition = AzureBlobKnowledgeSource(
+    name=settings.graph_source_name,
+    results_processing=KnowledgeSourceResultsProcessing.NONE,
+    azure_blob_parameters=AzureBlobKnowledgeSourceParameters(
+        connection_string=f"ResourceId={settings.storage_account_id}",
+        container_name=settings.storage_container,
+        ingestion_parameters=_ingestion_parameters(settings, extract_graph=True),
+        graph_extraction=KnowledgeSourceGraphExtractionParameters(
+            graph_name=GRAPH_NAME,
+            page_degree_of_parallelism=2,
+            ontology=KnowledgeSourceGraphOntology(
+                kind=KnowledgeSourceGraphOntologySourceKind.INLINE,
+                name=ONTOLOGY_NAME,
+                # The service expects the JSON-LD document as a string.
+                value=json.dumps(ontology, separators=(",", ":")),
+            ),
+        ),
+    ),
+)
 ```
 
 ```python
-parameters: dict[str, Any] = {
-    "contentExtractionMode": settings.content_extraction_mode,
-    "embeddingModel": _azure_openai_model(settings, settings.embedding_deployment, settings.embedding_model),
-}
+parameters = KnowledgeSourceIngestionParameters(
+    content_extraction_mode=KnowledgeSourceContentExtractionMode(settings.content_extraction_mode),
+    embedding_model=_embedding_model(settings),
+)
 if extract_graph:
     # Entity extraction runs on the ingestion chat model. ...
-    parameters["chatCompletionModel"] = _azure_openai_model(settings, settings.chat_deployment, settings.chat_model)
+    parameters.chat_completion_model = _chat_model(settings)
 ```
 
-One request sends it (`put_knowledge_source` in [`foundry_iq/search_api.py`](../src/foundry_iq/search_api.py)):
+One call sends it (`create_knowledge_source` in the same file). The SDK turns it into one `PUT` request to `knowledgesources('incident-graph')`, authenticated with the identity of the job:
 
 ```python
-return self._request("PUT", f"/knowledgesources('{definition['name']}')", json=definition) or {}
+client.create_or_update_knowledge_source(definition)  # client is a SearchIndexClient, from foundry_iq/clients.py
 ```
 
 The ontology has 7 classes and 9 relations. Its comments are instructions to the model: the class `Store` says to name a store by its ID and never to create a second entity for its trade name (see [changing the ontology](deployment.md#changing-documents-the-ontology-or-the-agent)).
@@ -157,13 +161,12 @@ The job's `[3/6] Waiting for ingestion` polls the status of the source until the
 
 ```python
 status = client.get_knowledge_source_status(name)
-last = status.get("lastSynchronizationState") or {}
-running = status.get("currentSynchronizationState") or {}
-if last.get("endTime") and not running:
+last, running = status.last_synchronization_state, status.current_synchronization_state
+if last is not None and last.end_time and running is None:
     return IngestionResult(
         name=name,
-        processed=int(last.get("itemsUpdatesProcessed") or 0),
-        failed=int(last.get("itemsUpdatesFailed") or 0),
+        processed=last.items_updates_processed or 0,
+        failed=last.items_updates_failed or 0,
         errors=[_describe_ingestion_error(e) for e in (last.get("errors") or [])[:3]],
     )
 ```

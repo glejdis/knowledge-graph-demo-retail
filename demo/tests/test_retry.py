@@ -1,13 +1,14 @@
 from __future__ import annotations
 
 import pytest
+from azure.core.exceptions import HttpResponseError
+from support import http_error
 
 from bootstrap.retry import AuthorizationTimeout, is_authorization_error, retry_on_authorization
-from foundry_iq.search_api import SearchApiError
 
 
-def forbidden() -> SearchApiError:
-    return SearchApiError(403, "GET", "/x", "no role yet")
+def forbidden() -> HttpResponseError:
+    return http_error(403, "no role yet")
 
 
 def test_retries_authorization_errors_until_the_call_succeeds() -> None:
@@ -26,9 +27,9 @@ def test_retries_authorization_errors_until_the_call_succeeds() -> None:
 
 def test_does_not_retry_other_errors() -> None:
     def action() -> str:
-        raise SearchApiError(400, "PUT", "/x", "bad request")
+        raise http_error(400, "bad request")
 
-    with pytest.raises(SearchApiError):
+    with pytest.raises(HttpResponseError):
         retry_on_authorization(action, what="test", sleep=lambda _: None)
 
 
@@ -44,7 +45,7 @@ def test_gives_up_with_an_explanation_when_the_timeout_passes() -> None:
     message = str(raised.value)
     assert message.startswith("upload a.md: still not authorized after 25 seconds")
     assert "network rules" in message
-    assert isinstance(raised.value.__cause__, SearchApiError)
+    assert isinstance(raised.value.__cause__, HttpResponseError)
 
 
 def test_the_explanation_quotes_only_the_first_line_of_a_multi_line_error() -> None:
@@ -62,8 +63,7 @@ def test_the_explanation_quotes_only_the_first_line_of_a_multi_line_error() -> N
 
 
 def test_recognizes_sdk_errors_by_status_code() -> None:
-    class SdkError(Exception):
-        status_code = 401
-
-    assert is_authorization_error(SdkError())
+    assert is_authorization_error(http_error(401))
+    assert is_authorization_error(http_error(403))
+    assert not is_authorization_error(http_error(404))
     assert not is_authorization_error(ValueError("x"))

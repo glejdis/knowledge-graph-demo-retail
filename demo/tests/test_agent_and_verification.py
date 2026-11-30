@@ -1,12 +1,18 @@
 from __future__ import annotations
 
 import json
+from typing import Any
 
 import pytest
+from azure.search.documents.knowledgebases import KnowledgeBaseRetrievalClient
+from azure.search.documents.knowledgebases.models import KnowledgeBaseRetrievalResponse
+from support import FakeCredential, FakeSession, offline_options
 
 from agent import agent, evaluate
-from bootstrap.settings import Settings
-from foundry_iq import verify
+from bootstrap.settings import SEARCH_API_VERSION, Settings
+from foundry_iq import clients, verify
+
+ENDPOINT = "https://srch-demo.search.windows.net"
 
 
 def test_agent_uses_the_knowledge_base_as_its_only_tool(settings: Settings) -> None:
@@ -29,31 +35,58 @@ def test_agent_instructions_keep_decisions_with_quality_management(settings: Set
     assert "knowledge base" in instructions
 
 
+def retrieved(payload: dict[str, Any]) -> KnowledgeBaseRetrievalResponse:
+    """A retrieve response as the service returns it."""
+    return KnowledgeBaseRetrievalResponse(payload)
+
+
+def text_part(text: str) -> dict[str, Any]:
+    return {"role": "assistant", "content": [{"type": "text", "text": text}]}
+
+
 def test_grounding_records_parse_a_json_array() -> None:
     text = json.dumps([{"ref_id": "0", "snippet": "a"}, {"ref_id": "1", "snippet": "b"}])
-    response = {"response": [{"content": [{"type": "text", "text": text}]}]}
 
-    assert [record["ref_id"] for record in verify.grounding_records(response)] == ["0", "1"]
+    records = verify.grounding_records(retrieved({"response": [text_part(text)]}))
+
+    assert [record["ref_id"] for record in records] == ["0", "1"]
 
 
 def test_grounding_records_keep_plain_text_and_ignore_empty_responses() -> None:
-    plain = {"response": [{"content": [{"type": "text", "text": "graph rows: 3"}]}]}
+    plain = retrieved({"response": [text_part("graph rows: 3")]})
 
     assert verify.grounding_records(plain) == ["graph rows: 3"]
-    assert verify.grounding_records({}) == []
+    assert verify.grounding_records(retrieved({})) == []
 
 
-class FakeSearch:
-    def __init__(self, response: dict) -> None:
-        self.response = response
+def test_grounding_records_ignore_parts_that_are_not_text() -> None:
+    image = {"role": "assistant", "content": [{"type": "image", "image": {"url": "https://example.com/a.png"}}]}
 
-    def retrieve(self, knowledge_base: str, question: str) -> dict:
-        return self.response
+    assert verify.grounding_records(retrieved({"response": [image]})) == []
+
+
+def retrieval_client(session: FakeSession) -> KnowledgeBaseRetrievalClient:
+    return clients.retrieval_client(ENDPOINT, FakeCredential(), "incident-kb", **offline_options(session))
+
+
+def test_smoke_test_sends_the_question_as_a_user_message_and_counts_the_records() -> None:
+    records = json.dumps([{"ref_id": "0"}, {"ref_id": "1"}])
+    session = FakeSession({"response": [text_part(records)]})
+
+    assert verify.smoke_test(retrieval_client(session), "incident-kb", "What happened?") == 2
+
+    (request,) = session.sent
+    assert request["method"] == "POST"
+    assert request["url"] == f"{ENDPOINT}/knowledgebases('incident-kb')/retrieve?api-version={SEARCH_API_VERSION}"
+    assert FakeSession.json_body(request) == {
+        "messages": [{"role": "user", "content": [{"type": "text", "text": "What happened?"}]}],
+        "includeActivity": True,
+    }
 
 
 def test_smoke_test_fails_when_nothing_is_retrieved() -> None:
     with pytest.raises(verify.VerificationError):
-        verify.smoke_test(FakeSearch({"response": []}), "incident-kb")  # type: ignore[arg-type]
+        verify.smoke_test(retrieval_client(FakeSession({"response": []})), "incident-kb")
 
 
 def test_answers_match_expected_terms_regardless_of_case_and_minus_sign() -> None:
