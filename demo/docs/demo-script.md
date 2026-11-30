@@ -2,7 +2,7 @@
 
 The story: customers of two stores complain about grainy, icy vanilla ice cream from the same production lot. The agent works out what happened, which stores are affected and what the procedure says, and it stays out of the decision.
 
-Before you start, open the web app and keep the **Evidence** tab visible. The tab lists the passages the agent retrieved, and every citation chip in an answer jumps to its source. The **Graph** tab next to it shows the entity graph; it gets a badge when an answer is built on graph entities, and step 7 uses it.
+Before you start, open the web app and keep the **Evidence** tab visible. The tab lists the passages the agent retrieved, and every citation chip in an answer jumps to its source. (A citation of a file that retrieval did not return has no source to jump to; it is marked *not in the evidence* instead.) The **Graph** tab next to it shows the entity graph; it gets a badge when an answer is built on graph entities, and step 7 uses it.
 
 ## Walkthrough
 

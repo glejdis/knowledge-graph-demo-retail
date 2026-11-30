@@ -39,6 +39,9 @@ class ChatResponse(BaseModel):
     # Names of the graph entities that the answer is built on: the ones the graph query returned, and the ones the
     # answer mentions. The Graph tab lights them up.
     graph_entities: list[str] = []
+    # Files that the answer cites although the knowledge base returned no passage of them. The UI marks these citations
+    # instead of offering a link to a passage that does not exist.
+    unverified_citations: list[str] = []
     offline: bool = False
 
 

@@ -269,6 +269,14 @@ def cited_first(evidence: list[EvidenceItem], answer: str) -> list[EvidenceItem]
     return sorted(marked, key=lambda item: (item.title != GRAPH_TITLE, not item.cited))
 
 
+def unverified_citations(evidence: list[EvidenceItem], answer: str) -> list[str]:
+    """The files that the answer cites although the knowledge base returned no passage of them, each once, in the order
+    of the answer. The model now and then writes a file name of its own making, such as a real name with a prefix, and
+    the reader has nothing to check such a citation against."""
+    retrieved = {item.title for item in evidence}
+    return list(dict.fromkeys(name for name in CITATION.findall(answer) if name not in retrieved))
+
+
 def extract_graph_values(output: Iterable[Any]) -> list[str]:
     """What the entity-graph queries of this answer returned, without repeats. The Graph tab lights up the entities
     among them; cells that are not entity names, such as "exposed", are ignored there."""

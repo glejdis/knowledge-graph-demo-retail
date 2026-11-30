@@ -12,11 +12,13 @@ from app.settings import AppSettings
 CONFIGURED = AppSettings(
     project_endpoint="https://aif.services.ai.azure.com/api/projects/p", agent_name="incident-investigator"
 )
+ANSWER = "RF-22 failed at 07:05 [logger-report-RF22-2026-11-17.md]."
 
 
 class FakeAgent:
-    def __init__(self, error: Exception | None = None) -> None:
+    def __init__(self, error: Exception | None = None, answer: str = ANSWER) -> None:
         self.error = error
+        self.answer = answer
         self.questions: list[tuple[str, str | None]] = []
 
     def ask(self, question: str, conversation_id: str | None) -> AgentReply:
@@ -25,7 +27,7 @@ class FakeAgent:
             raise self.error
         return AgentReply(
             conversation_id=conversation_id or "conv-1",
-            answer="RF-22 failed at 07:05 [logger-report-RF22-2026-11-17.md].",
+            answer=self.answer,
             evidence=[EvidenceItem(ref_id="0", title="logger-report-RF22-2026-11-17.md", snippet="Alarm A-17")],
             tool_calls=[ToolCall(name="knowledge_base_retrieve", arguments="{}", status="completed")],
         )
@@ -46,8 +48,17 @@ def test_chat_returns_answer_evidence_and_activity() -> None:
     assert "RF-22" in body["answer"]
     assert body["evidence"][0]["title"] == "logger-report-RF22-2026-11-17.md"
     assert body["evidence"][0]["cited"] is True  # the answer cites that file
+    assert body["unverified_citations"] == []
     assert body["tool_calls"][0]["name"] == "knowledge_base_retrieve"
     assert agent.questions == [("What happened?", "conv-9")]
+
+
+def test_chat_names_a_citation_that_has_no_retrieved_passage() -> None:
+    agent = FakeAgent(answer="RF-22 failed [logger-report-RF22-2026-11-17.md][cold-chain-logger-report.md].")
+
+    body = client_for(agent).post("/api/chat", json={"message": "What happened?"}).json()
+
+    assert body["unverified_citations"] == ["cold-chain-logger-report.md"]
 
 
 def test_empty_and_oversized_messages_are_rejected() -> None:

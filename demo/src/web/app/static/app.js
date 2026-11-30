@@ -60,6 +60,7 @@ function markGraphEntities(names) {
 // --- Rendering ---------------------------------------------------------------------------------------------
 
 // In an answer, a file name in brackets is a citation (the server has already turned the service's markers into these).
+// It is a button that jumps to the passage in the Evidence tab.
 function citation(name) {
   const button = document.createElement("button");
   button.type = "button";
@@ -67,6 +68,21 @@ function citation(name) {
   button.textContent = name;
   button.addEventListener("click", () => highlightEvidence(name));
   return button;
+}
+
+// The model now and then cites a file that the knowledge base returned no passage of. There is nothing to jump to, so
+// the citation says so instead of looking like a link.
+function unverifiedCitation(name) {
+  const mark = document.createElement("span");
+  mark.className = "cite-unverified";
+  mark.textContent = `${name} · not in the evidence`;
+  mark.title = "The answer cites this file, but the knowledge base returned no passage of it.";
+  return mark;
+}
+
+function citationRenderer(unverified) {
+  const names = new Set(unverified);
+  return (name) => (names.has(name) ? unverifiedCitation(name) : citation(name));
 }
 
 function addMessage(kind, content) {
@@ -182,7 +198,7 @@ async function send(message) {
 
     conversationId = body.conversation_id;
     pending.remove();
-    addMessage("assistant", renderMarkdown(body.answer, { citation }));
+    addMessage("assistant", renderMarkdown(body.answer, { citation: citationRenderer(body.unverified_citations || []) }));
     renderEvidence(body.evidence, body.tool_calls);
     markGraphEntities(body.graph_entities || []);
   } catch (error) {

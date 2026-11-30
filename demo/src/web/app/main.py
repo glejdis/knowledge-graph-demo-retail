@@ -11,7 +11,7 @@ from fastapi import FastAPI, HTTPException, Response
 from fastapi.staticfiles import StaticFiles
 
 from .agent_client import AgentClient, AgentReply, FoundryAgentClient, build_credential
-from .evidence import cited_first
+from .evidence import cited_first, unverified_citations
 from .graph import mentioned_names
 from .graph_source import GraphReader, GraphUnavailable, SearchGraphReader
 from .offline import OfflineAgentClient, OfflineGraphReader
@@ -130,6 +130,7 @@ def create_app(
             evidence=cited_first(reply.evidence, reply.answer),
             tool_calls=reply.tool_calls,
             graph_entities=entities_behind(reply),
+            unverified_citations=unverified_citations(reply.evidence, reply.answer),
             offline=settings.offline,
         )
 

@@ -13,10 +13,12 @@ from app.evidence import (
     extract_tool_calls,
     file_name,
     parse_grounding,
+    unverified_citations,
 )
 
 LOGGER_URL = "https://stdemo.blob.core.windows.net/knowledge/cold-chain/logger-report-RF22-2026-11-17.md"
 TOUR_URL = "https://stdemo.blob.core.windows.net/knowledge/logistics/tour-sheet-T-1117-03.md"
+COMPLAINT_URL = "https://stdemo.blob.core.windows.net/knowledge/complaints/CMP-26-0486-kiel-holtenau.md"
 GRAPH_URL = "mcp://graphsearch/incident-graph-graph-index/3"
 
 
@@ -270,6 +272,22 @@ def test_an_answer_without_citations_leaves_the_order_alone() -> None:
 
     assert [item.title for item in ordered] == [item.title for item in items]
     assert not any(item.cited for item in ordered)
+
+
+def test_a_citation_without_a_retrieved_passage_is_unverified() -> None:
+    items = parse_grounding(grounding(blob_document(COMPLAINT_URL, "Grainy"), blob_document()))
+    answer = (
+        "Kiel complained [complaint-CMP-26-0486-kiel-holtenau.md][CMP-26-0486-kiel-holtenau.md]. The alarm rang at "
+        "07:05 [logger-report-RF22-2026-11-17.md]. Again: [complaint-CMP-26-0486-kiel-holtenau.md]."
+    )
+
+    assert unverified_citations(items, answer) == ["complaint-CMP-26-0486-kiel-holtenau.md"]
+
+
+def test_an_answer_that_cites_only_retrieved_documents_has_no_unverified_citation() -> None:
+    items = parse_grounding(grounding(blob_document(TOUR_URL, "Tour"), blob_document()))
+
+    assert unverified_citations(items, "Stop 1 [tour-sheet-T-1117-03.md]. The policy number is unknown.") == []
 
 
 def test_the_cells_of_graph_queries_are_collected_for_the_graph_tab() -> None:
