@@ -4,9 +4,9 @@ import json
 
 import pytest
 
-from bootstrap.agent import agent, evaluate
-from bootstrap.foundry_iq import verify
+from agent import agent, evaluate
 from bootstrap.settings import Settings
+from foundry_iq import verify
 
 
 def test_agent_uses_the_knowledge_base_as_its_only_tool(settings: Settings) -> None:

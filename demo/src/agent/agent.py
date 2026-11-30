@@ -9,8 +9,8 @@ from azure.ai.projects import AIProjectClient
 from azure.ai.projects.models import MCPTool, PromptAgentDefinition
 from azure.core.credentials import TokenCredential
 
-from ..retry import retry_on_authorization
-from ..settings import Settings
+from bootstrap.retry import retry_on_authorization
+from bootstrap.settings import Settings
 
 log = logging.getLogger("bootstrap")
 

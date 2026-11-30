@@ -70,7 +70,7 @@ After the answer in step 2, open the **Graph** tab. The entities behind the answ
 
 - **Why a graph and documents.** Documents carry the facts and the citations. The graph carries the relationships, so the agent can follow a chain across records without guessing.
 - **Why a knowledge base.** One retrieval endpoint hides how many sources there are. The agent has a single tool, and the evidence it gets back is the same evidence you see in the panel.
-- **Why the guardrails live in the prompt and the data.** The agent's instructions ([src/bootstrap/agent/instructions.md](../src/bootstrap/agent/instructions.md)) say to answer only from retrieved evidence and never to decide. The procedure documents define who decides.
+- **Why the guardrails live in the prompt and the data.** The agent's instructions ([src/agent/instructions.md](../src/agent/instructions.md)) say to answer only from retrieved evidence and never to decide. The procedure documents define who decides.
 - **From demo to real.** The synthetic files stand in for ERP exports, quality-management records and cold-chain telemetry. The agent and the app do not change when the sources do; the knowledge sources and the ontology do.
 
 ## If an answer is off

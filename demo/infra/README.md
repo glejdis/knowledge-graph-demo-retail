@@ -52,7 +52,7 @@ The web app also gets `AcrPull` on the registry; the Verified Module for the con
 
 - The project connection uses `authType: ProjectManagedIdentity`, which the service documents but the published Bicep type definitions do not know yet. `foundry.bicep` suppresses the single `BCP036` warning with a comment explaining why.
 - Search and Foundry resources are raw `Microsoft.*` resources because the Verified Modules do not expose the preview properties yet. Move to the modules when they do.
-- Data-plane objects (knowledge sources, knowledge base, agent) are not in Bicep because ARM cannot express them. The bootstrap job in [`../src/bootstrap`](../src/bootstrap/README.md) creates them: the knowledge in `foundry_iq/`, the agent in `agent/`.
+- Data-plane objects (knowledge sources, knowledge base, agent) are not in Bicep because ARM cannot express them. The bootstrap job ([`../src/bootstrap`](../src/README.md)) creates them: the knowledge in [`../src/foundry_iq`](../src/foundry_iq), the agent in [`../src/agent`](../src/agent).
 
 ## Check your changes
 

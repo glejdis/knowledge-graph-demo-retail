@@ -4,9 +4,9 @@ from typing import Any
 
 import pytest
 
-from bootstrap.foundry_iq import knowledge
-from bootstrap.foundry_iq.search_api import SearchApiError
 from bootstrap.settings import Settings
+from foundry_iq import knowledge
+from foundry_iq.search_api import SearchApiError
 
 
 class FakeSearch:

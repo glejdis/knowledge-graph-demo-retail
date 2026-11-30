@@ -5,7 +5,7 @@ from typing import Any
 
 import pytest
 
-from bootstrap.foundry_iq.search_api import API_VERSION, SEARCH_SCOPE, SearchAdminClient, SearchApiError
+from foundry_iq.search_api import API_VERSION, SEARCH_SCOPE, SearchAdminClient, SearchApiError
 
 
 class FakeCredential:

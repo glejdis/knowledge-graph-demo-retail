@@ -3,8 +3,8 @@ from __future__ import annotations
 import json
 from dataclasses import replace
 
-from bootstrap.foundry_iq import knowledge
 from bootstrap.settings import ONTOLOGY_FILE, Settings
+from foundry_iq import knowledge
 
 
 def test_docs_source_reads_the_container_with_the_search_identity(settings: Settings) -> None:

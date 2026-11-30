@@ -7,7 +7,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path
 
-from .foundry_iq.search_api import API_VERSION
+from foundry_iq.search_api import API_VERSION
 
 DEMO_DIR = Path(__file__).resolve().parents[2]
 DOCUMENTS_DIR = DEMO_DIR / "data" / "documents"

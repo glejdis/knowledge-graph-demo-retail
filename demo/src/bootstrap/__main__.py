@@ -19,9 +19,10 @@ from collections.abc import Sequence
 from azure.core.credentials import TokenCredential
 from azure.identity import DefaultAzureCredential
 
-from .agent import agent, evaluate
-from .foundry_iq import documents, graph_query, knowledge, verify
-from .foundry_iq.search_api import SearchAdminClient, SearchApiError
+from agent import agent, evaluate
+from foundry_iq import documents, graph_query, knowledge, verify
+from foundry_iq.search_api import SearchAdminClient, SearchApiError
+
 from .local_env import write_web_env
 from .retry import AuthorizationTimeout
 from .settings import DOCUMENTS_DIR, ONTOLOGY_FILE, Settings, SettingsError

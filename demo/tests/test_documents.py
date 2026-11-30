@@ -5,8 +5,8 @@ from types import SimpleNamespace
 
 import pytest
 
-from bootstrap.foundry_iq import documents
 from bootstrap.settings import DOCUMENTS_DIR, Settings
+from foundry_iq import documents
 
 
 class FakeContainer:

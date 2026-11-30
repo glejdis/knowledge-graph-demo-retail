@@ -13,8 +13,9 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-from ..retry import retry_on_authorization
-from ..settings import Settings
+from bootstrap.retry import retry_on_authorization
+from bootstrap.settings import Settings
+
 from .search_api import SearchAdminClient, SearchApiError
 
 log = logging.getLogger("bootstrap")

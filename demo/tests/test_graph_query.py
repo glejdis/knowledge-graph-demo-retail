@@ -5,8 +5,8 @@ from typing import Any
 import pytest
 
 from bootstrap.__main__ import parse_args
-from bootstrap.foundry_iq import graph_query
 from bootstrap.settings import Settings
+from foundry_iq import graph_query
 
 
 def knowledge_source(**created: str) -> dict[str, Any]:

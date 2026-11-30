@@ -1,7 +1,8 @@
-"""Bootstrap job: creates everything that ARM cannot deploy. One folder for each thing it builds:
+"""Bootstrap job: creates everything that ARM cannot deploy, by running the two builds in order.
 
-    foundry_iq/   the knowledge in Foundry IQ: documents, knowledge sources and knowledge base
-    agent/        the agent in Foundry Agent Service, wired to the knowledge base
+    ../foundry_iq   the knowledge in Foundry IQ (steps 1 to 5)
+    ../agent        the agent in Foundry Agent Service (step 6)
 
-`__main__.py` runs the steps in order: `python -m bootstrap`.
+This package holds the entry point (`python -m bootstrap`) and what both builds share: the settings and the retry
+helper.
 """

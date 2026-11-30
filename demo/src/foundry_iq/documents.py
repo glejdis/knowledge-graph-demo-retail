@@ -9,8 +9,8 @@ from pathlib import Path
 from azure.core.credentials import TokenCredential
 from azure.storage.blob import BlobServiceClient, ContentSettings
 
-from ..retry import retry_on_authorization
-from ..settings import Settings
+from bootstrap.retry import retry_on_authorization
+from bootstrap.settings import Settings
 
 log = logging.getLogger("bootstrap")
 

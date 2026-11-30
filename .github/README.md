@@ -16,7 +16,7 @@ This repository is a fork of [microsoft/ignite26-LAB673](https://github.com/micr
 | **Scenario** | Cocoarynth, a fictional chocolate maker | A regional grocery retailer investigating a frozen-ice-cream complaint |
 | **Data** | Chocolate documents and a pre-built graph | 16 synthetic Markdown documents, an ontology and six evaluation questions |
 | **Infrastructure** | Lab environment for workshop attendees | Bicep for the demo: Foundry, Foundry IQ, Storage, Container Apps, role assignments |
-| **Setup** | Notebooks and lifecycle scripts | A Python job that builds the knowledge in Foundry IQ ([`foundry_iq/`](../demo/src/bootstrap/foundry_iq)) and the agent ([`agent/`](../demo/src/bootstrap/agent)) |
+| **Setup** | Notebooks and lifecycle scripts | A Python job that builds the knowledge in Foundry IQ ([`foundry_iq/`](../demo/src/foundry_iq)) and the agent ([`agent/`](../demo/src/agent)) |
 | **App** | Notebooks and a graph explorer | A chat app with cited answers, an evidence tab and a live graph tab that lights up what an answer is built on |
 
 The lab is the starting point for the ideas (knowledge bases, ontology-driven entity graphs, agents that call a knowledge base over MCP) and for the shape of a few Bicep resources. See [`demo/docs/fork-notes.md`](../demo/docs/fork-notes.md) for what was reused and how to pull in lab updates.

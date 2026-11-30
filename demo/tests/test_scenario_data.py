@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 
-from bootstrap.agent.evaluate import load_questions, normalize
+from agent.evaluate import load_questions, normalize
 from bootstrap.settings import DOCUMENTS_DIR
 
 DELIVERY_TO_STORE = {

@@ -74,7 +74,7 @@ Run `python hooks/run_bootstrap.py` (or `azd hooks run postprovision`) after you
 
 - `data/documents/**`: the job uploads the changes. Foundry IQ checks the container for changes once a day by default, so to ingest them now run the knowledge source's indexer from the Azure portal (Search service, Indexers). The job's wait step only covers the first ingestion.
 - `data/ontology/incident-ontology.jsonld`: **the ontology of an existing graph cannot be changed** (that would need a reprocessing cache configured when the source is created, which this demo does not use). To apply a new ontology, run `python hooks/run_bootstrap.py reset` and then the job again. Reset deletes the knowledge base, the two knowledge sources and everything they generated (indexes, indexers, graph); the documents stay in Blob Storage, and the rebuild takes a couple of minutes. While it runs the agent has no knowledge base, so the app cannot answer. The class descriptions are instructions to the extraction: Store and Product name their entities by one identifier each, because naming both the ID and the name made two nodes for one store. To try a new wording without touching the live graph, create a second graph source with it, compare the graphs, and delete that source again.
-- `src/bootstrap/agent/instructions.md` and `src/bootstrap/foundry_iq/retrieval_instructions.md`: the agent gets a new version with the new instructions; the retrieval instructions go into the knowledge base.
+- `src/agent/instructions.md` and `src/foundry_iq/retrieval_instructions.md`: the agent gets a new version with the new instructions; the retrieval instructions go into the knowledge base.
 
 `python hooks/run_bootstrap.py --skip-upload`, `--no-graph` and `--skip-verify` skip the matching steps.
 
